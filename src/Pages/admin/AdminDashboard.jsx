@@ -1,15 +1,14 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { adminApi } from '../../api/adminApi';
 import { ROLE_LABELS } from '../../data/verificationConfig';
-import { adminServiceListings, ADMIN_CATEGORY_CONFIG, platformStats as mockPlatformStats } from '../../data/adminData';
+import { adminServiceListings, ADMIN_CATEGORY_CONFIG, platformStats } from '../../data/adminData';
 import { StatCard, StatusBadge, AdminCard } from '../../Components/admin/AdminComponents';
 import {
     Users, CheckCircle, XCircle, Clock, Eye, Shield,
     TrendingUp, AlertTriangle, Search, ChevronRight, BarChart3,
     Hotel, Car, Map, Moon, Plane, UserCircle, Package,
-    DollarSign, Star, Activity, ArrowUpRight, Zap, Globe, Loader2
+    DollarSign, Star, Activity, ArrowUpRight, Zap, Globe
 } from 'lucide-react';
 
 const ICON_MAP = {
@@ -23,61 +22,11 @@ const ICON_MAP = {
 };
 
 const AdminDashboard = () => {
-    const { getVerificationRequests, getAllUsers, user } = useAuth();
+    const { getVerificationRequests, getAllUsers } = useAuth();
     const navigate = useNavigate();
 
-    const [requests, setRequests] = useState([]);
-    const [allUsers, setAllUsers] = useState([]);
-    const [metrics, setMetrics] = useState(null); // live PlatformMetricSnapshot, or null
-    const [isLoading, setIsLoading] = useState(true);
-    const [loadError, setLoadError] = useState('');
-
-    const load = useCallback(async () => {
-        setIsLoading(true);
-        setLoadError('');
-        try {
-            const [reqs, users] = await Promise.all([getVerificationRequests(), getAllUsers()]);
-            setRequests(reqs);
-            setAllUsers(users);
-
-            // admin_service only stores/returns snapshots that were explicitly
-            // saved — there's no "compute on the fly" route. Try the latest
-            // monthly snapshot; if none exists yet, create one from the live
-            // counts we just fetched so the dashboard has something real to
-            // show and future loads have a snapshot to read.
-            // NOTE: total_bookings/total_revenue/total_commission can't be
-            // computed here — booking_service exposes no "list all bookings"
-            // endpoint (only per-user/per-agent), so those stay 0 until that
-            // endpoint exists. Everything else on this card is live.
-            let snapshot = await adminApi.latestMetricSnapshot('monthly').catch(() => null);
-            if (!snapshot) {
-                const periodStart = new Date();
-                periodStart.setUTCDate(1);
-                periodStart.setUTCHours(0, 0, 0, 0);
-                try {
-                    snapshot = await adminApi.createMetricSnapshot({
-                        period: 'monthly',
-                        period_start: periodStart.toISOString(),
-                        total_users: users.length,
-                        total_agents: users.filter(u => u.role !== 'customer').length,
-                        total_bookings: 0,
-                        total_revenue: '0',
-                        total_commission: '0',
-                        currency: 'PKR',
-                    });
-                } catch {
-                    snapshot = null; // non-fatal — dashboard falls back to mock stats below
-                }
-            }
-            setMetrics(snapshot);
-        } catch (err) {
-            setLoadError(err.message || 'Failed to load dashboard data');
-        } finally {
-            setIsLoading(false);
-        }
-    }, [getVerificationRequests, getAllUsers]);
-
-    useEffect(() => { load(); }, [load]);
+    const requests = getVerificationRequests();
+    const allUsers = getAllUsers();
 
     const verificationStats = useMemo(() => ({
         total: requests.length,
@@ -87,8 +36,7 @@ const AdminDashboard = () => {
         rejected: requests.filter(r => r.status === 'rejected').length,
     }), [requests]);
 
-    // Category overview cards — still mock listings data; catalog_service
-    // integration for per-category live listings is out of scope here.
+    // Category overview cards
     const categoryOverview = useMemo(() => {
         return Object.entries(ADMIN_CATEGORY_CONFIG).map(([key, cfg]) => {
             const listings = adminServiceListings[key] || [];
@@ -117,38 +65,6 @@ const AdminDashboard = () => {
     const recentPending = requests
         .filter(r => r.status === 'pending' || r.status === 'under_review')
         .slice(0, 5);
-
-    // Live platform stats where admin_service has real numbers; total_bookings/
-    // revenue/growth/rating fall back to mock data (see load() note above —
-    // no backend source for those yet without a global bookings endpoint).
-    const platformStats = {
-        totalRevenue: metrics ? Number(metrics.total_revenue) : mockPlatformStats.totalRevenue,
-        monthlyRevenue: metrics ? Number(metrics.total_revenue) : mockPlatformStats.monthlyRevenue,
-        totalListings: mockPlatformStats.totalListings,
-        totalBookings: metrics && metrics.total_bookings > 0 ? metrics.total_bookings : mockPlatformStats.totalBookings,
-        avgRating: mockPlatformStats.avgRating,
-        growthRate: mockPlatformStats.growthRate,
-    };
-
-    if (isLoading) {
-        return (
-            <div className="flex items-center justify-center h-64 text-gray-400 gap-2">
-                <Loader2 className="w-5 h-5 animate-spin" /> Loading dashboard…
-            </div>
-        );
-    }
-
-    if (loadError) {
-        return (
-            <div className="flex items-center justify-center h-64">
-                <div className="text-center">
-                    <AlertTriangle className="w-12 h-12 text-red-300 mx-auto mb-3" />
-                    <p className="text-red-600 text-sm">{loadError}</p>
-                    <button onClick={load} className="mt-3 text-blue-600 text-sm hover:underline">Retry</button>
-                </div>
-            </div>
-        );
-    }
 
     return (
         <div className="space-y-8">

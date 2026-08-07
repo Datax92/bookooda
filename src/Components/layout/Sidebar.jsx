@@ -139,6 +139,7 @@ const adminMenuItems = [
     { label: 'Dashboard', path: '/dashboard/admin', icon: LayoutDashboard },
     { label: 'Verifications', path: '/dashboard/admin/verifications', icon: Shield },
     { label: 'All Users', path: '/dashboard/admin/users', icon: Users },
+    { label: 'Fraud Alerts', path: '/dashboard/admin/fraud', icon: ShieldAlert },
     { type: 'divider', label: 'Categories' },
     { label: 'Customers', path: '/dashboard/admin/category/customer', icon: Users },
     { label: 'Travel Agencies', path: '/dashboard/admin/category/travel_agency', icon: Plane },

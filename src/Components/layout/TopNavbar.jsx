@@ -2,19 +2,7 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { Search, Bell, Menu, LogOut, User, Settings, ChevronDown, MapPin, Filter, X } from 'lucide-react';
-import { useNotifications } from '../../context/NotificationContext';
-
-// Format an ISO timestamp as a short relative time string ("Just now", "5m ago", "3h ago", "2d ago")
-function timeAgo(iso) {
-    const diffMs = Date.now() - new Date(iso).getTime();
-    const mins = Math.floor(diffMs / 60000);
-    if (mins < 1) return 'Just now';
-    if (mins < 60) return `${mins}m ago`;
-    const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours}h ago`;
-    const days = Math.floor(hours / 24);
-    return `${days}d ago`;
-}
+import { userNotifications } from '../../data/mockData';
 
 // Role-aware search config
 const SEARCH_CONFIG = {
@@ -31,7 +19,6 @@ const SEARCH_CONFIG = {
 
 const TopNavbar = ({ onMenuToggle }) => {
     const { user, logout, getVerificationRequests } = useAuth();
-    const { notifications: liveNotifications, unreadCount: liveUnreadCount, markAsRead } = useNotifications();
     const navigate = useNavigate();
     const [showNotifications, setShowNotifications] = useState(false);
     const [showProfile, setShowProfile] = useState(false);
@@ -53,23 +40,11 @@ const TopNavbar = ({ onMenuToggle }) => {
         } catch { return 0; }
     }, [role]);
 
-    // Map live NotificationRead objects (id, title, body, is_read, created_at) to the
-    // display shape this component renders (title, message, time, read, id).
-    const displayNotifications = useMemo(
-        () =>
-            liveNotifications.map((n) => ({
-                id: n.id,
-                title: n.title,
-                message: n.body,
-                time: timeAgo(n.created_at),
-                read: n.is_read,
-            })),
-        [liveNotifications]
-    );
+    const unreadCount = userNotifications.filter((n) => !n.read).length;
 
-    // Admin gets verification notifications merged in ahead of live notifications
+    // Admin gets verification notifications merged in
     const adminNotifications = useMemo(() => {
-        if (role !== 'admin') return displayNotifications;
+        if (role !== 'admin') return userNotifications;
         const verifNotifs = adminPendingCount > 0 ? [{
             id: 'admin-verif',
             title: `${adminPendingCount} New Verification Request${adminPendingCount > 1 ? 's' : ''}`,
@@ -78,10 +53,10 @@ const TopNavbar = ({ onMenuToggle }) => {
             read: false,
             isAdmin: true,
         }] : [];
-        return [...verifNotifs, ...displayNotifications.slice(0, 4)];
-    }, [role, adminPendingCount, displayNotifications]);
+        return [...verifNotifs, ...userNotifications.slice(0, 4)];
+    }, [role, adminPendingCount]);
 
-    const totalUnread = role === 'admin' ? (adminPendingCount > 0 ? liveUnreadCount + 1 : liveUnreadCount) : liveUnreadCount;
+    const totalUnread = role === 'admin' ? (adminPendingCount > 0 ? unreadCount + 1 : unreadCount) : unreadCount;
 
     useEffect(() => {
         const handleClick = (e) => {
@@ -223,12 +198,7 @@ const TopNavbar = ({ onMenuToggle }) => {
                                     <div
                                         key={n.id}
                                         onClick={() => {
-                                            if (n.isAdmin) {
-                                                navigate('/dashboard/admin/verifications');
-                                                setShowNotifications(false);
-                                                return;
-                                            }
-                                            if (!n.read) markAsRead(n.id);
+                                            if (n.isAdmin) { navigate('/dashboard/admin/verifications'); setShowNotifications(false); }
                                         }}
                                         className={`px-4 py-3 border-b border-gray-50 hover:bg-gray-50 transition-colors cursor-pointer ${!n.read ? 'bg-blue-50/40' : ''} ${n.isAdmin ? 'bg-amber-50/60' : ''}`}
                                     >

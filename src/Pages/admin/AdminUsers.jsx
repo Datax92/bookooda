@@ -1,30 +1,15 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { ROLE_LABELS } from '../../data/verificationConfig';
-import { Users, Search, Filter, Shield, AlertTriangle, ChevronDown, Loader2 } from 'lucide-react';
+import { Users, Search, Filter, Shield, AlertTriangle, ChevronDown } from 'lucide-react';
 
 const AdminUsers = () => {
     const { getAllUsers } = useAuth();
     const [roleFilter, setRoleFilter] = useState('all');
     const [statusFilter, setStatusFilter] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
-    const [users, setUsers] = useState([]);
-    const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState('');
 
-    const loadUsers = useCallback(async () => {
-        setIsLoading(true);
-        setError('');
-        try {
-            setUsers(await getAllUsers());
-        } catch (err) {
-            setError(err.message || 'Failed to load users');
-        } finally {
-            setIsLoading(false);
-        }
-    }, [getAllUsers]);
-
-    useEffect(() => { loadUsers(); }, [loadUsers]);
+    const users = getAllUsers();
 
     const filtered = useMemo(() => {
         return users.filter(u => {
@@ -62,19 +47,6 @@ const AdminUsers = () => {
                 <p className="text-sm text-gray-500 mt-1">Manage registered users and their verification status</p>
             </div>
 
-            {error && (
-                <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700 flex items-center justify-between">
-                    <span>{error}</span>
-                    <button onClick={loadUsers} className="font-medium underline">Retry</button>
-                </div>
-            )}
-
-            {isLoading ? (
-                <div className="flex items-center justify-center py-16 text-gray-400 gap-2">
-                    <Loader2 className="w-5 h-5 animate-spin" /> Loading users…
-                </div>
-            ) : (
-            <>
             {/* Stats */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="bg-white rounded-xl border border-gray-200 p-4">
@@ -179,8 +151,6 @@ const AdminUsers = () => {
                     </table>
                 </div>
             </div>
-            </>
-            )}
         </div>
     );
 };

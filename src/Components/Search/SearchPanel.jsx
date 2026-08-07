@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { FiSearch, FiX, FiChevronDown, FiStar, FiFilter } from 'react-icons/fi';
 import AgentCard from './AgentCard';
+import { cities, serviceTypes } from './searchData';
 
 const SearchPanel = ({
     agents,
@@ -13,10 +14,6 @@ const SearchPanel = ({
     onSelectAgent,
     filters,
     onFilterChange,
-    cities,
-    serviceTypes,
-    isLoading,
-    loadError,
 }) => {
     const [showFilters, setShowFilters] = useState(false);
 
@@ -60,43 +57,37 @@ const SearchPanel = ({
                 {/* Filters */}
                 {showFilters && (
                     <div className="mt-3 p-3 bg-gray-50 rounded-xl border border-gray-100 space-y-3 animate-fadeIn">
-                                {loadError && (
-                                    <div className="p-3 rounded-2xl bg-red-50 border border-red-100 text-red-600 text-xs">
-                                        {loadError}
-                                    </div>
-                                )}
+                        {/* City Filter */}
+                        <div>
+                            <label className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-1 block">City</label>
+                            <select
+                                value={filters.city}
+                                onChange={(e) => onFilterChange('city', e.target.value)}
+                                className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 focus:outline-none focus:border-blue-400 cursor-pointer"
+                            >
+                                <option value="">All Cities</option>
+                                {cities.map(city => (
+                                    <option key={city} value={city}>{city}</option>
+                                ))}
+                            </select>
+                        </div>
 
-                                {/* City Filter */}
-                                <div>
-                                    <label className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-1 block">City</label>
-                                    <select
-                                        value={filters.city}
-                                        onChange={(e) => onFilterChange('city', e.target.value)}
-                                        className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 focus:outline-none focus:border-blue-400 cursor-pointer"
-                                    >
-                                        <option value="">All Cities</option>
-                                        {cities.map(city => (
-                                            <option key={city} value={city}>{city}</option>
-                                        ))}
-                                    </select>
-                                </div>
+                        {/* Service Type */}
+                        <div>
+                            <label className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-1 block">Service Type</label>
+                            <select
+                                value={filters.serviceType}
+                                onChange={(e) => onFilterChange('serviceType', e.target.value)}
+                                className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 focus:outline-none focus:border-blue-400 cursor-pointer"
+                            >
+                                <option value="">All Services</option>
+                                {serviceTypes.map(type => (
+                                    <option key={type} value={type}>{type}</option>
+                                ))}
+                            </select>
+                        </div>
 
-                                {/* Service Type */}
-                                <div>
-                                    <label className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-1 block">Service Type</label>
-                                    <select
-                                        value={filters.serviceType}
-                                        onChange={(e) => onFilterChange('serviceType', e.target.value)}
-                                        className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 focus:outline-none focus:border-blue-400 cursor-pointer"
-                                    >
-                                        <option value="">All Services</option>
-                                        {serviceTypes.map(type => (
-                                            <option key={type.value} value={type.value}>{type.label}</option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                {/* Rating Filter */}
+                        {/* Rating Filter */}
                         <div>
                             <label className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-1 block">Minimum Rating</label>
                             <div className="flex gap-1.5">

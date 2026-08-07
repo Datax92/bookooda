@@ -81,7 +81,7 @@ const CarRentalOnboardingPage = () => {
     // OTP verification transitions to dashboard registration
     const handleOtpVerify = () => {
         setIsSubmitting(true);
-        setTimeout(async () => {
+        setTimeout(() => {
             try {
                 // TEMPORARY TESTING BYPASS
                 const payload = {
@@ -90,9 +90,9 @@ const CarRentalOnboardingPage = () => {
                     phoneNumber: formData.account.phone || '+92 300 1234567',
                     city:        'Islamabad', 
                     password:    formData.account.password || 'Test@1234',
-                    role:        'agent',
+                    role:        'car_rental',
                 };
-                const result = await register(payload);
+                const result = register(payload);
                 if (!result.success) {
                     setErrors({ submit: result.message || 'Registration failed.' });
                     setIsSubmitting(false);

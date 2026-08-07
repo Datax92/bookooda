@@ -109,16 +109,16 @@ const GuideOnboardingPage = () => {
 
     const handleSubmit = async () => {
         setIsSubmitting(true);
-        setTimeout(async () => {
+        setTimeout(() => {
             // TEMPORARY TESTING BYPASS
-            const result = await register({
+            const result = register({
                 fullName: formData.fullName || 'Test Guide',
                 email: formData.email || `testguide_${Date.now()}@example.com`,
                 phoneNumber: formData.phoneNumber || '+92 300 1234567',
                 city: formData.city || 'Islamabad',
                 password: formData.password || 'Test@1234',
                 agreeTerms: true,
-                role: 'agent',
+                role: 'individual_guide',
                 selectedServices: ['travelGuide'],
                 applicationData: formData
             });

@@ -1,7 +1,7 @@
 import { useAuth } from '../../context/AuthContext';
 import Card from '../../Components/dashboard/Card';
 import StatusBadge from '../../Components/dashboard/StatusBadge';
-import { CalendarCheck, FileText, Heart, CreditCard, FileIcon, CheckCircle, XCircle, Star, Clock, Plus } from 'lucide-react';
+import { CalendarCheck, FileText, Heart, CreditCard, FileIcon, CheckCircle, XCircle, Star, Clock } from 'lucide-react';
 import { userBookings, activityTimeline } from '../../data/mockData';
 
 const iconMap = {
@@ -26,19 +26,13 @@ const UserDashboard = () => {
     return (
         <div className="space-y-6 max-w-7xl">
             {/* Welcome */}
-            <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl p-6 lg:p-8 text-white relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                <div className="absolute right-0 top-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/4 pointer-events-none" />
-                <div className="absolute right-20 bottom-0 w-40 h-40 bg-white/5 rounded-full translate-y-1/2 pointer-events-none" />
+            <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl p-6 lg:p-8 text-white relative overflow-hidden">
+                <div className="absolute right-0 top-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/4" />
+                <div className="absolute right-20 bottom-0 w-40 h-40 bg-white/5 rounded-full translate-y-1/2" />
                 <div className="relative z-10">
                     <h1 className="text-xl lg:text-2xl font-bold">Welcome back, {user?.name || 'User'} 👋</h1>
                     <p className="text-blue-100 text-sm mt-1">Here's what's happening with your travel plans today.</p>
                 </div>
-                <a
-                    href="/dashboard/user/bookings"
-                    className="relative z-10 px-5 py-2.5 bg-white text-blue-600 hover:bg-blue-50 font-bold text-sm rounded-xl shadow-md transition-all flex items-center gap-2 shrink-0 cursor-pointer"
-                >
-                    <Plus size={16} /> Request New Service
-                </a>
             </div>
 
             {/* Stat cards */}

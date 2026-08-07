@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ROLE_LABELS } from '../../data/verificationConfig';
@@ -7,7 +7,7 @@ import {
     Users, CheckCircle, XCircle, Clock, Eye, Shield, Search,
     ChevronRight, Hotel, Car, Map, Moon, Plane, UserCircle,
     Filter, CheckSquare, Square, AlertTriangle, Zap, ArrowRight,
-    Package, BarChart3, ChevronDown, X, MessageSquare, Loader2
+    Package, BarChart3, ChevronDown, X, MessageSquare
 } from 'lucide-react';
 
 const CATEGORY_TABS = [
@@ -40,23 +40,8 @@ const AdminVerifications = () => {
     const [rejectionNotes, setRejectionNotes] = useState('');
     const [actionLoading, setActionLoading] = useState('');    // 'approve-ID' | 'reject-ID' | 'bulk'
     const [toast, setToast] = useState(null);                  // { message, type }
-    const [requests, setRequests] = useState([]);
-    const [isLoading, setIsLoading] = useState(true);
-    const [loadError, setLoadError] = useState('');
 
-    const loadRequests = useCallback(async () => {
-        setIsLoading(true);
-        setLoadError('');
-        try {
-            setRequests(await getVerificationRequests());
-        } catch (err) {
-            setLoadError(err.message || 'Failed to load verification requests');
-        } finally {
-            setIsLoading(false);
-        }
-    }, [getVerificationRequests]);
-
-    useEffect(() => { loadRequests(); }, [loadRequests]);
+    const requests = getVerificationRequests();
 
     // ── Stats by category ──
     const categoryStats = useMemo(() => {
@@ -126,77 +111,74 @@ const AdminVerifications = () => {
         setTimeout(() => setToast(null), 3000);
     };
 
-    // ── Quick Actions (live agent_service + admin_service calls) ──
-    const quickApprove = useCallback(async (id) => {
+    // ── Quick Actions ──
+    const quickApprove = useCallback((id) => {
         setActionLoading(`approve-${id}`);
-        const res = await updateVerificationStatus(id, 'approved', '');
-        setActionLoading('');
-        if (res.success) {
+        setTimeout(() => {
+            updateVerificationStatus(id, 'approved', '');
+            setActionLoading('');
             setSelectedIds(prev => { const n = new Set(prev); n.delete(id); return n; });
             showToast('Request approved successfully');
-            loadRequests();
-        } else {
-            showToast(res.message || 'Approve failed', 'error');
-        }
-    }, [updateVerificationStatus, loadRequests]);
+        }, 400);
+    }, [updateVerificationStatus]);
 
-    const quickMarkReview = useCallback(async (id) => {
+    const quickMarkReview = useCallback((id) => {
         setActionLoading(`review-${id}`);
-        const res = await updateVerificationStatus(id, 'under_review', '');
-        setActionLoading('');
-        if (res.success) {
+        setTimeout(() => {
+            updateVerificationStatus(id, 'under_review', '');
+            setActionLoading('');
             showToast('Marked as under review');
-            loadRequests();
-        } else {
-            showToast(res.message || 'Failed to mark under review', 'error');
-        }
-    }, [updateVerificationStatus, loadRequests]);
+        }, 300);
+    }, [updateVerificationStatus]);
 
-    const handleReject = async () => {
+    const handleReject = () => {
         if (!rejectModal || !rejectionNotes.trim()) return;
         setActionLoading(`reject-${rejectModal.id}`);
-        const res = await updateVerificationStatus(rejectModal.id, 'rejected', rejectionNotes);
-        setActionLoading('');
-        setRejectModal(null);
-        setRejectionNotes('');
-        if (res.success) {
+        setTimeout(() => {
+            updateVerificationStatus(rejectModal.id, 'rejected', rejectionNotes);
+            setActionLoading('');
+            setRejectModal(null);
+            setRejectionNotes('');
             setSelectedIds(prev => { const n = new Set(prev); n.delete(rejectModal.id); return n; });
             showToast('Request rejected');
-            loadRequests();
-        } else {
-            showToast(res.message || 'Reject failed', 'error');
-        }
+        }, 400);
     };
 
-    // ── Bulk Actions — run sequentially against the live API ──
-    const bulkApprove = async () => {
+    // ── Bulk Actions ──
+    const bulkApprove = () => {
         if (selectedIds.size === 0) return;
         setActionLoading('bulk');
         const ids = [...selectedIds];
-        let succeeded = 0;
-        for (const id of ids) {
-            const res = await updateVerificationStatus(id, 'approved', '');
-            if (res.success) succeeded++;
-        }
-        setActionLoading('');
-        setSelectedIds(new Set());
-        showToast(`${succeeded}/${ids.length} request(s) approved`, succeeded === ids.length ? 'success' : 'error');
-        loadRequests();
+        let i = 0;
+        const interval = setInterval(() => {
+            if (i >= ids.length) {
+                clearInterval(interval);
+                setActionLoading('');
+                setSelectedIds(new Set());
+                showToast(`${ids.length} request(s) approved`);
+                return;
+            }
+            updateVerificationStatus(ids[i], 'approved', '');
+            i++;
+        }, 100);
     };
 
-    const bulkMarkReview = async () => {
+    const bulkMarkReview = () => {
         if (selectedIds.size === 0) return;
         setActionLoading('bulk');
         const ids = [...selectedIds];
-        let succeeded = 0;
-        for (const id of ids) {
-            const res = await updateVerificationStatus(id, 'under_review', '');
-            if (res.success) succeeded++;
-        }
-        setActionLoading('');
-        setSelectedIds(new Set());
-        showToast(`${succeeded}/${ids.length} request(s) marked as under review`, succeeded === ids.length ? 'success' : 'error');
-        loadRequests();
+        let i = 0;
+        const interval = setInterval(() => {
+            if (i >= ids.length) {
+                clearInterval(interval);
+                setActionLoading('');
+                setSelectedIds(new Set());
+                showToast(`${ids.length} request(s) marked as under review`);
+                return;
+            }
+            updateVerificationStatus(ids[i], 'under_review', '');
+            i++;
+        }, 100);
     };
 
     const isAllSelected = filtered.length > 0 && selectedIds.size === filtered.length;
@@ -247,21 +229,6 @@ const AdminVerifications = () => {
                 )}
             </div>
 
-            {loadError && (
-                <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700 flex items-center justify-between">
-                    <span>{loadError}</span>
-                    <button onClick={loadRequests} className="font-medium underline">Retry</button>
-                </div>
-            )}
-
-            {isLoading && (
-                <div className="flex items-center justify-center py-16 text-gray-400 gap-2">
-                    <Loader2 className="w-5 h-5 animate-spin" /> Loading verification requests…
-                </div>
-            )}
-
-            {!isLoading && !loadError && (
-            <>
             {/* ── Category Tabs ── */}
             <div className="bg-white rounded-2xl border border-gray-200 p-1.5 overflow-x-auto scrollbar-hide">
                 <div className="flex gap-1 min-w-max">
@@ -471,8 +438,6 @@ const AdminVerifications = () => {
                     </div>
                 )}
             </div>
-            </>
-            )}
 
             {/* ── Rejection Modal ── */}
             {rejectModal && (

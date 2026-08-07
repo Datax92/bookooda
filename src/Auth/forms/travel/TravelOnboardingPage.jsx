@@ -230,13 +230,13 @@ const TravelOnboardingPage = () => {
                 fullName: formData.fullName || 'Test Operator',
                 email: formData.email || `testagency_${Date.now()}@example.com`,
                 password: formData.password || 'Test@1234',
-                role: 'agent',
+                role: 'travel_tours',
                 phoneNumber: finalAgencyDetails.phone,
                 city: finalAgencyDetails.city,
                 applicationData: payload
             };
 
-            const result = await register(authPayload);
+            const result = register(authPayload);
 
             if (result.success) {
                 setCurrentStep(6);

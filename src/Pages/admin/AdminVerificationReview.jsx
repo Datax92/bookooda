@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ROLE_LABELS, VERIFICATION_CONFIGS } from '../../data/verificationConfig';
 import {
     ArrowLeft, CheckCircle, XCircle, Clock, Eye, Shield, FileText,
-    User, Mail, Phone, MapPin, Calendar, MessageSquare, AlertCircle, Loader2
+    User, Mail, Phone, MapPin, Calendar, MessageSquare, AlertCircle
 } from 'lucide-react';
 
 const AdminVerificationReview = () => {
@@ -12,53 +12,18 @@ const AdminVerificationReview = () => {
     const navigate = useNavigate();
     const { getVerificationRequests, updateVerificationStatus } = useAuth();
     const [request, setRequest] = useState(null);
-    const [isLoading, setIsLoading] = useState(true);
-    const [loadError, setLoadError] = useState('');
     const [rejectionNotes, setRejectionNotes] = useState('');
     const [showRejectModal, setShowRejectModal] = useState(false);
     const [actionLoading, setActionLoading] = useState('');
-    const [actionError, setActionError] = useState('');
 
-    const load = useCallback(async () => {
-        setIsLoading(true);
-        setLoadError('');
-        try {
-            const requests = await getVerificationRequests();
-            const found = requests.find(r => r.id === id);
-            if (found) {
-                setRequest(found);
-                setRejectionNotes(found.adminNotes || '');
-            } else {
-                setRequest(null);
-            }
-        } catch (err) {
-            setLoadError(err.message || 'Failed to load verification request');
-        } finally {
-            setIsLoading(false);
+    useEffect(() => {
+        const requests = getVerificationRequests();
+        const found = requests.find(r => r.id === id);
+        if (found) {
+            setRequest(found);
+            setRejectionNotes(found.adminNotes || '');
         }
-    }, [getVerificationRequests, id]);
-
-    useEffect(() => { load(); }, [load]);
-
-    if (isLoading) {
-        return (
-            <div className="flex items-center justify-center h-64 text-gray-400 gap-2">
-                <Loader2 className="w-5 h-5 animate-spin" /> Loading verification request…
-            </div>
-        );
-    }
-
-    if (loadError) {
-        return (
-            <div className="flex items-center justify-center h-64">
-                <div className="text-center">
-                    <AlertCircle className="w-12 h-12 text-red-300 mx-auto mb-3" />
-                    <p className="text-red-600 text-sm">{loadError}</p>
-                    <button onClick={load} className="mt-3 text-blue-600 text-sm hover:underline">Retry</button>
-                </div>
-            </div>
-        );
-    }
+    }, [id]);
 
     if (!request) {
         return (
@@ -76,42 +41,33 @@ const AdminVerificationReview = () => {
 
     const config = VERIFICATION_CONFIGS[request.role];
 
-    const handleApprove = async () => {
+    const handleApprove = () => {
         setActionLoading('approve');
-        setActionError('');
-        const res = await updateVerificationStatus(request.id, 'approved', '');
-        setActionLoading('');
-        if (res.success) {
+        setTimeout(() => {
+            updateVerificationStatus(request.id, 'approved', '');
             setRequest(prev => ({ ...prev, status: 'approved', adminNotes: '' }));
-        } else {
-            setActionError(res.message || 'Approve failed');
-        }
+            setActionLoading('');
+        }, 800);
     };
 
-    const handleReject = async () => {
+    const handleReject = () => {
         if (!rejectionNotes.trim()) return;
         setActionLoading('reject');
-        setActionError('');
-        const res = await updateVerificationStatus(request.id, 'rejected', rejectionNotes);
-        setActionLoading('');
-        if (res.success) {
+        setTimeout(() => {
+            updateVerificationStatus(request.id, 'rejected', rejectionNotes);
             setRequest(prev => ({ ...prev, status: 'rejected', adminNotes: rejectionNotes }));
             setShowRejectModal(false);
-        } else {
-            setActionError(res.message || 'Reject failed');
-        }
+            setActionLoading('');
+        }, 800);
     };
 
-    const handleMarkUnderReview = async () => {
+    const handleMarkUnderReview = () => {
         setActionLoading('review');
-        setActionError('');
-        const res = await updateVerificationStatus(request.id, 'under_review', '');
-        setActionLoading('');
-        if (res.success) {
+        setTimeout(() => {
+            updateVerificationStatus(request.id, 'under_review', '');
             setRequest(prev => ({ ...prev, status: 'under_review' }));
-        } else {
-            setActionError(res.message || 'Failed to mark under review');
-        }
+            setActionLoading('');
+        }, 500);
     };
 
     const statusBadge = (status) => {
@@ -257,9 +213,6 @@ const AdminVerificationReview = () => {
             {request.status !== 'approved' && (
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
                     <h3 className="font-semibold text-gray-900 mb-4">Take Action</h3>
-                    {actionError && (
-                        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">{actionError}</div>
-                    )}
                     <div className="flex flex-wrap gap-3">
                         {request.status === 'pending' && (
                             <button

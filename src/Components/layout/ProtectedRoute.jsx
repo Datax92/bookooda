@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 const ROLE_DASHBOARD_MAP = {
     user: '/dashboard/user',
     customer: '/dashboard/user',
-    agent: '/dashboard/individualagent',
+    agent: '/dashboard/agent',
     travel_agency: '/dashboard/agent',
     individual_agent: '/dashboard/individualagent',
     car_rental: '/dashboard/agent',

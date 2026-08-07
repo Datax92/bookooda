@@ -150,20 +150,14 @@ const AgentOnboardingPage = () => {
                 await agentApi.createAgent({
                     user_id: response.id,
                     agent_type: 'individual',
-                    national_id_number: formData.nationalIdNumber || 'TEMP-000000',
-                    country: formData.country || 'Pakistan',
-                    city: formData.city || 'Islamabad',
-                    address: formData.address || '',
-                    latitude: 33.6844,   // default: Islamabad coords, agent can update later
-                    longitude: 73.0479,
+                    national_id_number: formData.nationalIdNumber,
+                    country: formData.country,
+                    city: formData.city,
                     specializations: [],
                 });
             } catch (agentErr) {
                 setIsSubmitting(false);
-                const msg = typeof agentErr.message === 'string'
-                    ? agentErr.message
-                    : 'Agent profile setup failed. Please contact support.';
-                setErrors({ submit: `Account created, but agent profile setup failed: ${msg}` });
+                setErrors({ submit: `Account created, but agent profile setup failed: ${agentErr.message}` });
                 return;
             }
 

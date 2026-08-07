@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import {
+import { 
     Package, Plus, Image, DollarSign, Calendar, MapPin, Clock, Star,
     Hotel, Car, Map, Moon, Plane, FileText, CheckCircle, AlertCircle,
     Globe, Compass, Languages, Users, Tag, X, ChevronLeft
 } from 'lucide-react';
-import { catalogApi } from '../../api/catalogApi';
-import { agentApi } from '../../api/agentApi';
 
 const CATEGORIES = [
     {
@@ -36,21 +34,20 @@ const AddPackagePage = () => {
     const { user } = useAuth();
     const [selectedCategory, setSelectedCategory] = useState(null);
     const [formData, setFormData] = useState({});
-
+    
     // Hashtags State
     const [tags, setTags] = useState([]);
     const [tagInput, setTagInput] = useState('');
-
+    
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [showSuccess, setShowSuccess] = useState(false);
-    const [submitError, setSubmitError] = useState('');
 
     const handleAddTag = (e) => {
         if (e.key === 'Enter' || e.key === ',') {
             e.preventDefault();
             let cleanTag = tagInput.trim().replace(/,/g, '');
             if (!cleanTag) return;
-
+            
             // Auto add '#' if not present
             if (!cleanTag.startsWith('#')) {
                 cleanTag = `#${cleanTag}`;
@@ -72,60 +69,21 @@ const AddPackagePage = () => {
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    const handleSubmit = async (e) => {
+    const handleSubmit = (e) => {
         e.preventDefault();
         setIsSubmitting(true);
-        setSubmitError('');
-
-        try {
-            // Resolve agent profile for logged-in user
-            const agent = user?.id ? await agentApi.getAgentByUserId(user.id).catch(() => null) : null;
-            const agentId = agent?.id;
-
-            if (!agentId) {
-                throw new Error('Agent profile not found. Please complete your agent profile first.');
-            }
-
-            // Map frontend category → backend ServiceType enum
-            let serviceType = 'visa_filing';
-            if (selectedCategory === 'evisa_consulting') serviceType = 'visa_filing';
-            else if (selectedCategory === 'tour_guide_hosts') serviceType = 'local_trip';
-
-            const title = formData.serviceName || formData.tourName || 'Travel Service Offer';
-            const price = Number(formData.price || formData.pricePerDay || 0);
-
-            const initialPackage = {
-                name: 'Standard Tier',
-                description: formData.description || undefined,
-                price: price,
-                currency: 'PKR',
-                duration_days: formData.deliveryTime ? (parseInt(formData.deliveryTime) || undefined) : undefined
-            };
-
-            await catalogApi.createService({
-                agent_id: agentId,
-                service_type: serviceType,
-                title,
-                description: formData.description || undefined,
-                country: formData.destinationCountry || 'Pakistan',
-                city: agent?.city || 'Islamabad',
-                packages: [initialPackage]
-            });
-
+        setTimeout(() => {
             setIsSubmitting(false);
             setShowSuccess(true);
-
+            
             // Reset form
             setFormData({});
             setTags([]);
             setTagInput('');
             setSelectedCategory(null);
-
-            setTimeout(() => setShowSuccess(false), 4000);
-        } catch (err) {
-            setIsSubmitting(false);
-            setSubmitError(err.message || 'Failed to publish listing. Is catalog_service running on port 8005?');
-        }
+            
+            setTimeout(() => setShowSuccess(false), 3000);
+        }, 1200);
     };
 
     return (
@@ -157,18 +115,7 @@ const AddPackagePage = () => {
                     <CheckCircle className="w-5 h-5 text-green-500 shrink-0" />
                     <div>
                         <p className="text-sm font-bold text-green-800 font-sans">Listing created successfully!</p>
-                        <p className="text-xs text-green-600 font-sans">Your travel service listing is now live in the catalog database.</p>
-                    </div>
-                </div>
-            )}
-
-            {/* Error state */}
-            {submitError && (
-                <div className="bg-red-50 border border-red-200 rounded-2xl p-4 flex items-center gap-3 animate-fadeIn">
-                    <AlertCircle className="w-5 h-5 text-red-500 shrink-0" />
-                    <div>
-                        <p className="text-sm font-bold text-red-800 font-sans">Failed to publish listing</p>
-                        <p className="text-xs text-red-600 font-sans">{submitError}</p>
+                        <p className="text-xs text-green-600 font-sans">Your travel service listing is now live in the directory.</p>
                     </div>
                 </div>
             )}
@@ -222,7 +169,7 @@ const AddPackagePage = () => {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                 <div className="sm:col-span-2">
                                     <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Service Title</label>
-                                    <input
+                                    <input 
                                         type="text" required name="serviceName" onChange={handleChange} value={formData.serviceName || ''}
                                         placeholder="e.g. United Kingdom (UK) Sticker Visa File Submission"
                                         className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none hover:border-gray-300 transition-colors"
@@ -230,7 +177,7 @@ const AddPackagePage = () => {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Destination Country</label>
-                                    <input
+                                    <input 
                                         type="text" required name="destinationCountry" onChange={handleChange} value={formData.destinationCountry || ''}
                                         placeholder="e.g. United Kingdom"
                                         className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none hover:border-gray-300 transition-colors"
@@ -238,7 +185,7 @@ const AddPackagePage = () => {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Service Price (PKR)</label>
-                                    <input
+                                    <input 
                                         type="number" required name="price" onChange={handleChange} value={formData.price || ''}
                                         placeholder="e.g. 15000"
                                         className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none hover:border-gray-300 transition-colors"
@@ -246,7 +193,7 @@ const AddPackagePage = () => {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Filing Delivery Duration</label>
-                                    <input
+                                    <input 
                                         type="text" required name="deliveryTime" onChange={handleChange} value={formData.deliveryTime || ''}
                                         placeholder="e.g. 5-7 working days"
                                         className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none hover:border-gray-300 transition-colors"
@@ -254,7 +201,7 @@ const AddPackagePage = () => {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Standard Embassy Visa Fee</label>
-                                    <input
+                                    <input 
                                         type="text" name="embassyFee" onChange={handleChange} value={formData.embassyFee || ''}
                                         placeholder="e.g. 120 GBP (Payable directly)"
                                         className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none hover:border-gray-300 transition-colors"
@@ -262,7 +209,7 @@ const AddPackagePage = () => {
                                 </div>
                                 <div className="sm:col-span-2">
                                     <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Applicant Required Documents</label>
-                                    <textarea
+                                    <textarea 
                                         name="requiredDocuments" onChange={handleChange} value={formData.requiredDocuments || ''}
                                         placeholder="Type one document per line (e.g. 6-Month Bank Statement, Employment Letter, FRC Certificate)..."
                                         rows={3}
@@ -271,7 +218,7 @@ const AddPackagePage = () => {
                                 </div>
                                 <div className="sm:col-span-2">
                                     <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Detailed Consultation Description</label>
-                                    <textarea
+                                    <textarea 
                                         required name="description" onChange={handleChange} value={formData.description || ''}
                                         placeholder="Describe the step-by-step visa processing support you offer (e.g. online forms submission, appointment assistance)..."
                                         rows={4}
@@ -286,7 +233,7 @@ const AddPackagePage = () => {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                 <div className="sm:col-span-2">
                                     <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">E-Visa Service Title</label>
-                                    <input
+                                    <input 
                                         type="text" required name="serviceName" onChange={handleChange} value={formData.serviceName || ''}
                                         placeholder="e.g. Malaysia Express eVisa Portal Upload"
                                         className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none hover:border-gray-300 transition-colors"
@@ -294,7 +241,7 @@ const AddPackagePage = () => {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Destination Country</label>
-                                    <input
+                                    <input 
                                         type="text" required name="destinationCountry" onChange={handleChange} value={formData.destinationCountry || ''}
                                         placeholder="e.g. Malaysia"
                                         className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none hover:border-gray-300 transition-colors"
@@ -302,7 +249,7 @@ const AddPackagePage = () => {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Processing Service Fee (PKR)</label>
-                                    <input
+                                    <input 
                                         type="number" required name="price" onChange={handleChange} value={formData.price || ''}
                                         placeholder="e.g. 7500"
                                         className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none hover:border-gray-300 transition-colors"
@@ -310,7 +257,7 @@ const AddPackagePage = () => {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Electronic Delivery Time</label>
-                                    <input
+                                    <input 
                                         type="text" required name="deliveryTime" onChange={handleChange} value={formData.deliveryTime || ''}
                                         placeholder="e.g. 48-72 hours max"
                                         className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none hover:border-gray-300 transition-colors"
@@ -318,7 +265,7 @@ const AddPackagePage = () => {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Government Portal Fee (PKR)</label>
-                                    <input
+                                    <input 
                                         type="text" name="portalFee" onChange={handleChange} value={formData.portalFee || ''}
                                         placeholder="e.g. 10,500 PKR inclusive"
                                         className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none hover:border-gray-300 transition-colors"
@@ -326,7 +273,7 @@ const AddPackagePage = () => {
                                 </div>
                                 <div className="sm:col-span-2">
                                     <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Electronic Application Description</label>
-                                    <textarea
+                                    <textarea 
                                         required name="description" onChange={handleChange} value={formData.description || ''}
                                         placeholder="Explain eVisa processing highlights, passport photo bounds, and upload constraints..."
                                         rows={4}
@@ -341,7 +288,7 @@ const AddPackagePage = () => {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                 <div className="sm:col-span-2">
                                     <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Tour / Guide Name</label>
-                                    <input
+                                    <input 
                                         type="text" required name="tourName" onChange={handleChange} value={formData.tourName || ''}
                                         placeholder="e.g. Historical Guided Expedition of Walled City Lahore"
                                         className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none hover:border-gray-300 transition-colors"
@@ -349,7 +296,7 @@ const AddPackagePage = () => {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Daily Rate (PKR / Day)</label>
-                                    <input
+                                    <input 
                                         type="number" required name="pricePerDay" onChange={handleChange} value={formData.pricePerDay || ''}
                                         placeholder="e.g. 5000"
                                         className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none hover:border-gray-300 transition-colors"
@@ -357,7 +304,7 @@ const AddPackagePage = () => {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Max Seating Capacity / Guests</label>
-                                    <input
+                                    <input 
                                         type="number" name="maxGuests" onChange={handleChange} value={formData.maxGuests || ''}
                                         placeholder="e.g. 6"
                                         className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none hover:border-gray-300 transition-colors"
@@ -365,7 +312,7 @@ const AddPackagePage = () => {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Languages Supported</label>
-                                    <input
+                                    <input 
                                         type="text" required name="languagesSpoken" onChange={handleChange} value={formData.languagesSpoken || ''}
                                         placeholder="e.g. English, Urdu, Punjabi"
                                         className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none hover:border-gray-300 transition-colors"
@@ -373,7 +320,7 @@ const AddPackagePage = () => {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Sightseeing / Hosted Locations</label>
-                                    <input
+                                    <input 
                                         type="text" required name="destinations" onChange={handleChange} value={formData.destinations || ''}
                                         placeholder="e.g. Badshahi Mosque, Lahore Fort, Wazir Khan"
                                         className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none hover:border-gray-300 transition-colors"
@@ -381,7 +328,7 @@ const AddPackagePage = () => {
                                 </div>
                                 <div className="sm:col-span-2">
                                     <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Tour Highlights & Itinerary</label>
-                                    <textarea
+                                    <textarea 
                                         name="tourHighlights" onChange={handleChange} value={formData.tourHighlights || ''}
                                         placeholder="Point out major locations visited, meal integrations, entry tickets coverage..."
                                         rows={3}
@@ -390,7 +337,7 @@ const AddPackagePage = () => {
                                 </div>
                                 <div className="sm:col-span-2">
                                     <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">About Me & My Hosting Style</label>
-                                    <textarea
+                                    <textarea 
                                         required name="description" onChange={handleChange} value={formData.description || ''}
                                         placeholder="Describe your tour hosting experience, guide credentials, safety standards..."
                                         rows={4}
@@ -405,7 +352,7 @@ const AddPackagePage = () => {
                             <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
                                 Offer Tags & Search Hashtags
                             </label>
-
+                            
                             {/* Input container */}
                             <div className="flex gap-2">
                                 <input
@@ -418,7 +365,7 @@ const AddPackagePage = () => {
                                 />
                                 <button
                                     type="button"
-                                    onClick={() => handleAddTag({ key: 'Enter', preventDefault: () => { } })}
+                                    onClick={() => handleAddTag({ key: 'Enter', preventDefault: () => {} })}
                                     className="px-4 bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-800 border border-slate-200 rounded-xl text-xs font-bold transition-all cursor-pointer select-none"
                                 >
                                     Add Tag
@@ -429,8 +376,8 @@ const AddPackagePage = () => {
                             {tags.length > 0 ? (
                                 <div className="flex flex-wrap gap-2 pt-1">
                                     {tags.map((tag) => (
-                                        <span
-                                            key={tag}
+                                        <span 
+                                            key={tag} 
                                             className="inline-flex items-center gap-1.5 px-3 py-1 bg-indigo-50 text-indigo-600 border border-indigo-100/60 rounded-full text-xs font-bold animate-fadeIn"
                                         >
                                             {tag}

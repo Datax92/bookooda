@@ -10,8 +10,6 @@ const statusConfig = {
     'Documents Pending': { bg: 'bg-orange-50', text: 'text-orange-700', dot: 'bg-orange-500' },
     Rejected: { bg: 'bg-red-50', text: 'text-red-700', dot: 'bg-red-500' },
     Refunded: { bg: 'bg-gray-100', text: 'text-gray-700', dot: 'bg-gray-500' },
-    Confirmed: { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-500' },
-    Cancelled: { bg: 'bg-gray-100', text: 'text-gray-700', dot: 'bg-gray-500' },
 };
 
 const StatusBadge = ({ status }) => {

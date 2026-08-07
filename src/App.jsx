@@ -57,6 +57,7 @@ import AdminVerifications from './Pages/admin/AdminVerifications'
 import AdminUsers from './Pages/admin/AdminUsers'
 import AdminCategoryPage from './Pages/admin/AdminCategoryPage'
 import AdminSettings from './Pages/admin/AdminSettings'
+import AdminFraudAlerts from './Pages/admin/AdminFraudAlerts'
 
 function App() {
   return (
@@ -176,6 +177,7 @@ function App() {
             <Route path="verifications" element={<AdminVerifications />} />
             <Route path="review/:id" element={<AdminVerificationReview />} />
             <Route path="users" element={<AdminUsers />} />
+            <Route path="fraud" element={<AdminFraudAlerts />} />
             <Route path="category/:category" element={<AdminCategoryPage />} />
             <Route path="settings" element={<AdminSettings />} />
           </Route>

@@ -1,70 +1,11 @@
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
 import SearchPanel from '../Components/Search/SearchPanel';
 import MapView from '../Components/Search/MapView';
 import MobileSheet from '../Components/Search/MobileSheet';
-import { catalogApi } from '../api/catalogApi';
-import { agents as mockAgents, cities as mockCities, defaultCenter } from '../Components/Search/searchData';
+import { agents as allAgents } from '../Components/Search/searchData';
 
 import 'leaflet/dist/leaflet.css';
-
-const SERVICE_TYPE_LABELS = {
-    visa_filing: 'Visa Filing',
-    evisa_consulting: 'E-Visa Consulting',
-    local_trip: 'Local Trip',
-};
-
-const DEFAULT_SERVICE_TYPE_OPTIONS = [
-    { value: 'visa_filing', label: 'Visa Filing' },
-    { value: 'evisa_consulting', label: 'E-Visa Consulting' },
-    { value: 'local_trip', label: 'Local Trip' },
-];
-
-const cityCoordinates = Object.fromEntries(
-    mockAgents
-        .filter(agent => agent.city)
-        .map(agent => [agent.city, agent.coordinates])
-);
-
-const getInitials = (text) => {
-    if (!text) return 'SV';
-    return text
-        .split(' ')
-        .map(word => word[0])
-        .join('')
-        .slice(0, 2)
-        .toUpperCase();
-};
-
-const mapServiceToAgent = (service) => {
-    const city = service.city || 'Unknown';
-    const coordinates = cityCoordinates[city] || defaultCenter;
-
-    const price = service.packages?.length
-        ? Number(Math.min(...service.packages.map(pkg => Number(pkg.price || 0))))
-        : 0;
-
-    const typeLabel = SERVICE_TYPE_LABELS[service.service_type] || service.service_type || 'Service';
-
-    return {
-        id: service.id,
-        name: service.title,
-        city,
-        coordinates,
-        rating: 4.5,
-        reviews: service.packages?.length ? service.packages.length * 5 : 0,
-        experience: typeLabel,
-        services: [service.description || service.title],
-        tags: [typeLabel],
-        startingPrice: price,
-        avatar: getInitials(service.title),
-        verified: true,
-        description: service.description,
-        country: service.country,
-        serviceType: service.service_type,
-        packages: service.packages || [],
-    };
-};
 
 const Search = () => {
     const [searchQuery, setSearchQuery] = useState('');
@@ -76,66 +17,35 @@ const Search = () => {
         minRating: 0,
         maxPrice: 100000,
     });
-    const [agents, setAgents] = useState([]);
-    const [availableCities, setAvailableCities] = useState([]);
-    const [availableServiceTypes, setAvailableServiceTypes] = useState([]);
-    const [isLoading, setIsLoading] = useState(true);
-    const [loadError, setLoadError] = useState('');
 
-    const fetchServices = useCallback(async () => {
-        setIsLoading(true);
-        setLoadError('');
-
-        try {
-            const serviceType = filters.serviceType || undefined;
-            const city = filters.city || undefined;
-            const services = await catalogApi.searchServices({ serviceType, city });
-            const mappedAgents = services.map(mapServiceToAgent);
-
-            setAgents(mappedAgents);
-            setAvailableCities(
-                Array.from(new Set(mappedAgents.map(agent => agent.city).filter(Boolean))).sort()
-            );
-            setAvailableServiceTypes(
-                Array.from(new Set(services.map(service => service.service_type).filter(Boolean))).map(value => ({
-                    value,
-                    label: SERVICE_TYPE_LABELS[value] || value,
-                }))
-            );
-        } catch (error) {
-            setAgents([]);
-            setAvailableCities([]);
-            setAvailableServiceTypes([]);
-            setLoadError(error.message || 'Unable to load catalog services');
-        } finally {
-            setIsLoading(false);
-        }
-    }, [filters.city, filters.serviceType]);
-
-    useEffect(() => {
-        fetchServices();
-    }, [fetchServices]);
-
+    // Filter agents based on search query and filters
     const filteredAgents = useMemo(() => {
-        return agents.filter(agent => {
+        return allAgents.filter(agent => {
+            // Search query
             if (searchQuery) {
                 const query = searchQuery.toLowerCase();
-                const matchesName = agent.name?.toLowerCase().includes(query);
-                const matchesCity = agent.city?.toLowerCase().includes(query);
-                const matchesServices = agent.services?.some(s => s.toLowerCase().includes(query));
-                const matchesTags = agent.tags?.some(t => t.toLowerCase().includes(query));
-                const matchesDescription = agent.description?.toLowerCase().includes(query);
-                if (!matchesName && !matchesCity && !matchesServices && !matchesTags && !matchesDescription) return false;
+                const matchesName = agent.name.toLowerCase().includes(query);
+                const matchesCity = agent.city.toLowerCase().includes(query);
+                const matchesServices = agent.services.some(s => s.toLowerCase().includes(query));
+                const matchesTags = agent.tags.some(t => t.toLowerCase().includes(query));
+                if (!matchesName && !matchesCity && !matchesServices && !matchesTags) return false;
             }
 
+            // City filter
             if (filters.city && agent.city !== filters.city) return false;
-            if (filters.serviceType && agent.serviceType !== filters.serviceType) return false;
+
+            // Service type filter
+            if (filters.serviceType && !agent.tags.includes(filters.serviceType)) return false;
+
+            // Rating filter
             if (filters.minRating && agent.rating < filters.minRating) return false;
+
+            // Price filter
             if (filters.maxPrice < 100000 && agent.startingPrice > filters.maxPrice) return false;
 
             return true;
         });
-    }, [agents, searchQuery, filters]);
+    }, [searchQuery, filters]);
 
     const handleSearchChange = useCallback((value) => {
         setSearchQuery(value);
@@ -186,10 +96,6 @@ const Search = () => {
                             onSelectAgent={handleSelectAgent}
                             filters={filters}
                             onFilterChange={handleFilterChange}
-                            cities={availableCities.length ? availableCities : mockCities}
-                            serviceTypes={availableServiceTypes.length ? availableServiceTypes : DEFAULT_SERVICE_TYPE_OPTIONS}
-                            isLoading={isLoading}
-                            loadError={loadError}
                         />
                     </div>
 
