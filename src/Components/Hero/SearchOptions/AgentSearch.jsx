@@ -34,10 +34,11 @@ const AgentSearch = () => {
     ];
 
     const budgetRanges = [
-        { value: '0-500', label: '$0 - $500' },
-        { value: '500-1000', label: '$500 - $1,000' },
-        { value: '1000-2000', label: '$1,000 - $2,000' },
-        { value: '2000+', label: '$2,000+' }
+        { value: '10000', label: 'Up to PKR 10,000' },
+        { value: '25000', label: 'Up to PKR 25,000' },
+        { value: '50000', label: 'Up to PKR 50,000' },
+        { value: '100000', label: 'Up to PKR 100,000' },
+        { value: 'any', label: 'Any budget' }
     ];
 
     const ratings = [
@@ -55,8 +56,8 @@ const AgentSearch = () => {
     };
 
     const handleSearch = () => {
-        const { destination, visaType, city, rating, travelDate, travelers } = formData;
-        const wanted = { country: destination, visa: visaType, city, rating: rating === 'any' ? '' : rating, date: travelDate, travelers };
+        const { destination, visaType, city, rating, budget, travelDate, travelers } = formData;
+        const wanted = { country: destination, visa: visaType, city, rating: rating === 'any' ? '' : rating, budget: budget === 'any' ? '' : budget, date: travelDate, travelers };
         const params = new URLSearchParams(Object.entries(wanted).filter(([, value]) => value));
         navigate(`/search?${params}`);
     };

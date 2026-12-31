@@ -38,34 +38,40 @@ const distance = (a, b) => {
 
 const listAnd = (items) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items[0]);
 
-export const searchAgents = (agents, { country = '', visa = '', city = '', rating = '' } = {}) => {
+export const searchAgents = (agents, { country = '', visa = '', city = '', rating = '', budget = '' } = {}) => {
     const cityInfo = findCity(city);
     const minRating = Number(rating) || 0;
+    const maxPrice = Number(budget) || 0;
     const visaTest = VISA_TESTS[visa];
     const wishes = {
         city: cityInfo && ((a) => a.city === cityInfo.name),
         rating: minRating > 0 && ((a) => a.rating >= minRating),
+        budget: maxPrice > 0 && ((a) => a.startingPrice <= maxPrice),
     };
     const run = (use) => {
         const tests = [use.country && countryTest(country), use.visa && visaTest].filter(Boolean);
         return agents.filter((a) => (!use.city || wishes.city(a))
             && (!use.rating || wishes.rating(a))
+            && (!use.budget || wishes.budget(a))
             // One service has to fit both the country and the visa type
             && (!tests.length || a.services.some((s) => tests.every((t) => t(s.toLowerCase())))));
     };
 
-    const asked = { country: Boolean(country), visa: Boolean(visaTest), city: Boolean(cityInfo), rating: minRating > 0 };
+    const asked = { country: Boolean(country), visa: Boolean(visaTest), city: Boolean(cityInfo), rating: minRating > 0, budget: maxPrice > 0 };
     const names = {
         country, city: cityInfo?.name, visa: VISA_LABELS[visa],
         rating: minRating >= 5 ? '5 stars' : `${minRating}+ stars`,
+        budget: `up to PKR ${maxPrice.toLocaleString('en-US')}`,
     };
-    const askedKeys = ['city', 'country', 'visa', 'rating'].filter((k) => asked[k]);
+    const askedKeys = ['city', 'country', 'visa', 'rating', 'budget'].filter((k) => asked[k]);
     const title = askedKeys.map((k) => names[k]).join(' · ');
 
     // The city is kept longest: customers want someone near them
-    const orders = [[], ['rating'], ['visa'], ['rating', 'visa'], ['country', 'visa'], ['rating', 'country', 'visa']];
-    for (const drop of orders) {
-        if (drop.some((k) => !asked[k]) && drop.length) continue;
+    const orders = [[], ['rating'], ['budget'], ['rating', 'budget'], ['visa'], ['rating', 'budget', 'visa'],
+        ['country', 'visa'], ['rating', 'budget', 'country', 'visa']];
+    for (const order of orders) {
+        const drop = order.filter((k) => asked[k]);
+        if (order.length && !drop.length) continue;
         const use = { ...asked };
         drop.forEach((k) => { use[k] = false; });
         const found = run(use);

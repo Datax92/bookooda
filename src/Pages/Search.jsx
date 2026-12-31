@@ -23,7 +23,7 @@ const Search = () => {
     // What the customer chose in "Find Trusted Agents" on the home page
     const [params, setParams] = useSearchParams();
     const trip = useMemo(() => {
-        const wanted = Object.fromEntries(['country', 'visa', 'city', 'rating'].map(k => [k, params.get(k) || '']));
+        const wanted = Object.fromEntries(['country', 'visa', 'city', 'rating', 'budget'].map(k => [k, params.get(k) || '']));
         const result = searchAgents(allAgents, wanted);
         return result.title ? result : null;
     }, [params]);
