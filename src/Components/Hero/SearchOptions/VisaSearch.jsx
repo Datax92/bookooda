@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import SearchInput from '../common/SearchInput';
 import SearchSelect from '../common/SearchSelect';
+import CountrySelect from '../common/CountrySelect';
 import SearchButton from '../common/SearchButton';
 import { Globe, BookOpen, Calendar, ClipboardList, Zap, FileEdit } from 'lucide-react';
 
@@ -12,15 +13,6 @@ const VisaSearch = () => {
         category: '',
         processing: ''
     });
-
-    const countries = [
-        { value: 'usa', label: 'United States' },
-        { value: 'uk', label: 'United Kingdom' },
-        { value: 'canada', label: 'Canada' },
-        { value: 'australia', label: 'Australia' },
-        { value: 'uae', label: 'United Arab Emirates' },
-        { value: 'saudi', label: 'Saudi Arabia' }
-    ];
 
     const categories = [
         { value: 'tourist', label: 'Tourist / Visitor' },
@@ -51,23 +43,21 @@ const VisaSearch = () => {
     return (
         <div className="space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <SearchSelect
+                <CountrySelect
                     label="Country Applying For"
                     id="country"
                     value={formData.country}
                     onChange={handleChange}
-                    options={countries}
-                    placeholder="Select destination country"
+                    placeholder="Select or type a country"
                     icon={<Globe size={20} />}
                 />
 
-                <SearchSelect
+                <CountrySelect
                     label="Passport Nationality"
                     id="nationality"
                     value={formData.nationality}
                     onChange={handleChange}
-                    options={countries}
-                    placeholder="Select your nationality"
+                    placeholder="Select or type your country"
                     icon={<BookOpen size={20} />}
                 />
             </div>

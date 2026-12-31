@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import SearchInput from '../common/SearchInput';
 import SearchSelect from '../common/SearchSelect';
+import CountrySelect from '../common/CountrySelect';
 import SearchButton from '../common/SearchButton';
 import { MapPin, FileText, CircleDollarSign, Building, Star, Search, Calendar, Users } from 'lucide-react';
 
@@ -57,10 +58,10 @@ const AgentSearch = () => {
     return (
         <div className="space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <SearchInput
+                <CountrySelect
                     label="Destination / Country"
                     id="destination"
-                    placeholder="e.g., USA, Canada"
+                    placeholder="Select or type a country"
                     value={formData.destination}
                     onChange={handleChange}
                     icon={<MapPin size={20} />}
