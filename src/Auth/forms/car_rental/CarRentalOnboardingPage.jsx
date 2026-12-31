@@ -5,6 +5,7 @@ import Footer from '../../../Components/Footer';
 import { FiArrowLeft, FiArrowRight, FiCheck, FiAlertCircle } from 'react-icons/fi';
 
 // Steps
+import { PIN_REQUIRED } from '../../../Components/LocationPicker';
 import Step1Account from './Step1Account';
 import OtpVerification from './OtpVerification';
 
@@ -21,6 +22,8 @@ const INITIAL_ACCOUNT = {
     phone: '',
     password: '',
     confirmPassword: '',
+    city: '',
+    pin: null, // { lat, lng } of the car office
 };
 
 const CarRentalOnboardingPage = () => {
@@ -43,6 +46,12 @@ const CarRentalOnboardingPage = () => {
     };
 
     const validateStep = (step) => {
+        // The pin is always needed, also while the testing bypass below is on
+        if (step === 1 && !formData.account.pin) {
+            setErrors({ pin: PIN_REQUIRED });
+            return false;
+        }
+
         // TEMPORARY TESTING BYPASS
         setErrors({});
         return true;
@@ -88,7 +97,9 @@ const CarRentalOnboardingPage = () => {
                     fullName:    formData.account.name || 'Test Car Rental Owner',
                     email:       formData.account.email || `testcarrental_${Date.now()}@example.com`,
                     phoneNumber: formData.account.phone || '+92 300 1234567',
-                    city:        'Islamabad', 
+                    city:        formData.account.city || 'Islamabad',
+                    latitude:    formData.account.pin?.lat,
+                    longitude:   formData.account.pin?.lng,
                     password:    formData.account.password || 'Test@1234',
                     role:        'car_rental',
                 };

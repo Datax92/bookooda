@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import Footer from '../../../Components/Footer';
+import { PIN_REQUIRED } from '../../../Components/LocationPicker';
 
 // Steps
 import Step1AccountDetails from './Step1AccountDetails';
@@ -34,6 +35,7 @@ const TravelOnboardingPage = () => {
         confirmPassword: '',
         businessCategory: 'travel_tours',
         operatorType: 'agency', 
+        pin: null, // { lat, lng } of the office
         agencyDetails: {
             agencyName: '',
             registrationNumber: '',
@@ -129,6 +131,12 @@ const TravelOnboardingPage = () => {
     };
 
     const validateStep = (step) => {
+        // The pin is always needed, also while the testing bypass below is on
+        if (step === 2 && !formData.pin) {
+            setErrors({ pin: PIN_REQUIRED });
+            return false;
+        }
+
         // TEMPORARY TESTING BYPASS
         setErrors({});
         return true;
@@ -201,7 +209,9 @@ const TravelOnboardingPage = () => {
                 city: formData.agencyDetails?.city || 'Islamabad',
                 country: formData.agencyDetails?.country || 'Pakistan',
                 phone: formData.agencyDetails?.phone || '+92 300 1234567',
-                website: formData.agencyDetails?.website || 'www.testagency.com'
+                website: formData.agencyDetails?.website || 'www.testagency.com',
+                latitude: formData.pin?.lat,
+                longitude: formData.pin?.lng
             };
             const finalDocuments = {
                 registrationCertificate: formData.documents?.registrationCertificate || 'registration_certificate.pdf',

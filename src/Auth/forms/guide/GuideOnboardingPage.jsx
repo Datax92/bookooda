@@ -5,6 +5,7 @@ import { User, Mail, ShieldCheck, Camera, Globe, CheckCircle2 } from 'lucide-rea
 
 // Sub-components
 import Step1Details from './Step1Details';
+import { PIN_REQUIRED } from '../../../Components/LocationPicker';
 import Step2EmailVerify from '../customer/Step2EmailVerification';
 import Step3Experience from '../travel/forms/StepIndividualGuide';
 import Step4SocialLinks from '../travel/StepSocialLinks';
@@ -33,6 +34,7 @@ const GuideOnboardingPage = () => {
         email: '',
         phoneNumber: '',
         city: '',
+        pin: null, // { lat, lng } of where they work
         experienceYears: '',
         languages: [],
         password: '',
@@ -73,6 +75,12 @@ const GuideOnboardingPage = () => {
     };
 
     const validateStep = (step) => {
+        // The pin is always needed, also while the testing bypass below is on
+        if (step === 1 && !formData.pin) {
+            setErrors({ pin: PIN_REQUIRED });
+            return false;
+        }
+
         // TEMPORARY TESTING BYPASS
         setErrors({});
         return true;

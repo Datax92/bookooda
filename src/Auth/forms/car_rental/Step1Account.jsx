@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { FiEye, FiEyeOff, FiUser, FiMail, FiPhone, FiLock, FiShield } from 'react-icons/fi';
+import LocationPicker, { PRIVATE_NOTE } from '../../../Components/LocationPicker';
+import CountrySelect from '../../../Components/Hero/common/CountrySelect';
+import { searchCities, findCity } from '../../../data/pakistanCities';
 
 // ── Field label ──────────────────────────────────────────────────────────────
 const FieldLabel = ({ label, required }) => (
@@ -175,6 +178,27 @@ const Step1Account = ({ data, errors, onChange }) => {
                         error={errors.phone}
                     />
                 </div>
+
+                <SectionDivider label="Location" />
+                <CountrySelect
+                    label="City"
+                    id="car-city"
+                    placeholder="Select or type a city"
+                    value={acc.city || ''}
+                    onChange={e => update('city', e.target.value)}
+                    search={searchCities}
+                    find={findCity}
+                    noMatch="No city found. Check the spelling."
+                />
+                <LocationPicker
+                    label="Your car office on the map"
+                    value={acc.pin}
+                    onChange={pin => update('pin', pin)}
+                    city={acc.city}
+                    note={PRIVATE_NOTE}
+                    error={errors.pin}
+                    scrollToError={Object.keys(errors).length === 1}
+                />
 
                 <SectionDivider label="Set Password" />
 

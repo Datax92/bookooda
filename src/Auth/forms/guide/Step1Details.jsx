@@ -1,5 +1,6 @@
 import React from 'react';
 import Input from '../../components/Input';
+import LocationPicker, { PRIVATE_NOTE } from '../../../Components/LocationPicker';
 import { User, CreditCard, Tag, Globe, MapPin, History, Mail, Phone, Lock, Languages } from 'lucide-react';
 
 const COMMON_LANGUAGES = [
@@ -127,6 +128,18 @@ const Step1Details = ({ data, errors, onChange }) => {
                         />
                     </div>
                 </div>
+
+                <hr className="border-slate-100" />
+
+                <LocationPicker
+                    label="Where you work, on the map"
+                    value={data.pin}
+                    onChange={(pin) => onChange({ target: { name: 'pin', value: pin } })}
+                    city={data.city}
+                    note={PRIVATE_NOTE}
+                    error={errors.pin}
+                    scrollToError={Object.keys(errors).length === 1}
+                />
 
                 <hr className="border-slate-100" />
 

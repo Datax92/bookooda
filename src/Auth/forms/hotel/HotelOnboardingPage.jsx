@@ -6,6 +6,7 @@ import Step1AccountDetails from './Step1AccountDetails';
 import Step2PropertyType from './Step2PropertyType';
 import Step3PropertyName from './Step3PropertyName';
 import Step4Address from './Step4Address';
+import { PIN_REQUIRED } from '../../../Components/LocationPicker';
 import Step5PropertyDetails from './Step5PropertyDetails';
 import Step6Amenities from './Step6Amenities';
 import Step7Services from './Step7Services';
@@ -53,7 +54,7 @@ const HotelOnboardingPage = () => {
         // Step 3 — Name
         propertyName: '',
         // Step 4 — Address
-        address: '', aptNumber: '', country: 'Pakistan', city: '', postalCode: '',
+        address: '', aptNumber: '', country: 'Pakistan', city: '', postalCode: '', pin: null,
         // Step 5 — Details
         bedrooms: [{ id: Date.now(), name: 'Bedroom 1', beds: 1, bedType: 'Double' }],
         maxGuests: 2, bathrooms: 1, allowChildren: true, offerCots: false, propertySize: '',
@@ -92,6 +93,12 @@ const HotelOnboardingPage = () => {
 
     /* ── Per-step validation ── */
     const validateStep = (step) => {
+        // The pin is always needed, also while the testing bypass below is on
+        if (step === 4 && !formData.pin) {
+            setErrors({ pin: PIN_REQUIRED });
+            return false;
+        }
+
         // TEMPORARY TESTING BYPASS
         return true;
 
@@ -118,6 +125,7 @@ const HotelOnboardingPage = () => {
             case 4:
                 if (!formData.address?.trim()) newErrors.address = 'Street address is required';
                 if (!formData.city?.trim()) newErrors.city = 'City is required';
+                if (!formData.pin) newErrors.pin = PIN_REQUIRED;
                 break;
             case 5: break; // optional details
             case 6: break; // amenities optional
@@ -184,6 +192,8 @@ const HotelOnboardingPage = () => {
                 city: formData.city,
                 country: formData.country,
                 postalCode: formData.postalCode,
+                latitude: formData.pin?.lat,
+                longitude: formData.pin?.lng,
                 bedrooms: formData.bedrooms,
                 maxGuests: formData.maxGuests,
                 bathrooms: formData.bathrooms,

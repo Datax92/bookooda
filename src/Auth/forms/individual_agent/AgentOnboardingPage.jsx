@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import { agentApi } from '../../../api/agentApi';
 import Footer from '../../../Components/Footer';
+import LocationPicker, { PIN_REQUIRED, PRIVATE_NOTE } from '../../../Components/LocationPicker';
 import { User, Mail, Phone, MapPin, Lock, ShieldCheck, ArrowRight, Eye, EyeOff, RefreshCw } from 'lucide-react';
 
 const AgentOnboardingPage = () => {
@@ -23,6 +24,7 @@ const AgentOnboardingPage = () => {
         city: '',
         country: 'Pakistan',
         nationalIdNumber: '',
+        pin: null, // { lat, lng } of where they work
         password: '',
         confirmPassword: '',
         otpCode: ['', '', '', '', '', '']
@@ -102,6 +104,8 @@ const AgentOnboardingPage = () => {
         if (!formData.country.trim()) errs.country = 'Country is required';
         if (!formData.nationalIdNumber.trim()) errs.nationalIdNumber = 'National ID Number is required';
 
+        if (!formData.pin) errs.pin = PIN_REQUIRED;
+
         if (!formData.password) errs.password = 'Password is required';
         else if (!passwordRx.test(formData.password)) errs.password = 'Requires 8+ chars, 1 uppercase, 1 number';
         
@@ -154,6 +158,8 @@ const AgentOnboardingPage = () => {
                     country: formData.country,
                     city: formData.city,
                     specializations: [],
+                    latitude: formData.pin?.lat,
+                    longitude: formData.pin?.lng,
                 });
             } catch (agentErr) {
                 setIsSubmitting(false);
@@ -352,6 +358,18 @@ const AgentOnboardingPage = () => {
                                             ${errors.nationalIdNumber ? 'border-red-300 ring-4 ring-red-500/5' : ''}`}
                                     />
                                     {errors.nationalIdNumber && <span className="text-[11px] text-red-500 font-semibold">{errors.nationalIdNumber}</span>}
+                                </div>
+
+                                <div className="sm:col-span-2 md:col-span-2">
+                                    <LocationPicker
+                                        label="Where you work, on the map"
+                                        value={formData.pin}
+                                        onChange={(pin) => handleChange({ target: { name: 'pin', value: pin } })}
+                                        city={formData.city}
+                                        note={PRIVATE_NOTE}
+                                        error={errors.pin}
+                                        scrollToError={Object.keys(errors).length === 1}
+                                    />
                                 </div>
 
                                 {/* Password */}

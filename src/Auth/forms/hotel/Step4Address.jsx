@@ -1,6 +1,6 @@
 import React from 'react';
-import { MapPin } from 'lucide-react';
 import Input from '../../components/Input';
+import LocationPicker from '../../../Components/LocationPicker';
 
 const COUNTRIES = ['Pakistan', 'India', 'UAE', 'Saudi Arabia', 'UK', 'USA', 'Turkey', 'Malaysia'];
 
@@ -84,16 +84,15 @@ const Step4Address = ({ data, errors, onChange }) => {
                     </div>
                 </div>
 
-                {/* Map placeholder */}
-                <div className="h-64 lg:h-full min-h-[220px] rounded-2xl overflow-hidden bg-blue-50 border border-blue-100 flex flex-col items-center justify-center gap-3">
-                    <div className="w-14 h-14 rounded-full bg-blue-100 flex items-center justify-center">
-                        <MapPin size={28} className="text-blue-500" />
-                    </div>
-                    <div className="text-center px-4">
-                        <p className="text-sm font-medium text-slate-700">Map Preview</p>
-                        <p className="text-xs text-slate-400 mt-1">Enter your address to see the map location</p>
-                    </div>
-                </div>
+                <LocationPicker
+                    label="Your property on the map"
+                    value={data.pin}
+                    onChange={(pin) => onChange({ target: { name: 'pin', value: pin } })}
+                    city={data.city}
+                    note="Guests use this to find your property."
+                    error={errors.pin}
+                    scrollToError={Object.keys(errors).length === 1}
+                />
             </div>
         </div>
     );

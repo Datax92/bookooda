@@ -1,5 +1,6 @@
 import React from 'react';
 import Input from '../../components/Input';
+import LocationPicker, { PRIVATE_NOTE } from '../../../Components/LocationPicker';
 
 const Step4Details = ({ data, errors, onChange }) => {
     const isIndividual = data.operatorType === 'individual';
@@ -184,6 +185,16 @@ const Step4Details = ({ data, errors, onChange }) => {
                     onChange={handleChange}
                     error={errors.agencyDetails?.address}
                     placeholder="Complete office address"
+                />
+
+                <LocationPicker
+                    label="Your office on the map"
+                    value={data.pin}
+                    onChange={(pin) => onChange({ target: { name: 'pin', value: pin } })}
+                    city={data.agencyDetails.city}
+                    note={PRIVATE_NOTE}
+                    error={errors.pin}
+                    scrollToError={Object.keys(errors).length === 1}
                 />
             </div>
         </div>
