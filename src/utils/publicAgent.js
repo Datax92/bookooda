@@ -13,18 +13,12 @@ export const shortName = (fullName = '') => {
 
 const initialsOf = (name) => name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
 
-// Move the pin to the middle of a ~2 km grid square, then nudge it by agent id so
-// that neighbours do not overlap. The real position cannot be worked out from it.
-const GRID = 0.02;
-export const APPROX_RADIUS_M = 2000;
-export const approximateLocation = ({ lat, lng }, id) => {
-    const seed = [...String(id)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7);
-    const centre = (v) => (Math.floor(v / GRID) + 0.5) * GRID;
-    return {
-        lat: centre(lat) + ((seed % 11) - 5) * 0.0008,
-        lng: centre(lng) + ((seed % 13) - 6) * 0.0008,
-    };
-};
+// How far the shown pin may be from the real office.
+// `publicLocation` must be made once by the server when the agent registers: the real
+// place moved by a random distance, then saved. Never work it out here (anyone could
+// undo it) and never make a new one per visit (many visits would reveal the real place).
+// Distances are measured from this point too.
+export const APPROX_RADIUS_M = 600;
 
 export const toPublicAgent = (agent) => {
     const name = shortName(agent.personName);
@@ -34,7 +28,17 @@ export const toPublicAgent = (agent) => {
         avatar: initialsOf(name),
         photo: agent.personPhoto || null,
         city: agent.city,
-        coordinates: approximateLocation(agent.coordinates, agent.id),
+        coordinates: agent.publicLocation,
+        area: agent.area || '', // empty in small towns, where it could give the agency away
+        type: agent.type, // 'agency' (has an office) or 'individual' (works from home)
+        completed: agent.completed,
+        files: agent.files || {}, // finished visa files by country, counted by Bookooda
+        replyTime: agent.replyTime,
+        onTime: agent.onTime,
+        languages: agent.languages,
+        included: agent.included || [],
+        notIncluded: agent.notIncluded || '',
+        readyDays: agent.readyDays,
         rating: agent.rating,
         reviews: agent.reviews,
         experience: agent.experience,

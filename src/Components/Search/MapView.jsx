@@ -1,7 +1,8 @@
 import React, { useRef, useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Circle, Polyline, Tooltip, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import AgentPopup from './AgentPopup';
+import { roadKm } from '../../utils/distance';
 import { APPROX_RADIUS_M } from '../../utils/publicAgent';
 import { defaultCenter, defaultZoom } from './searchData';
 
@@ -20,11 +21,17 @@ const pakistanBounds = L.latLngBounds(
 );
 
 // Create a circular avatar icon for agents
-const createCircleIcon = (initials, isHovered, isSelected) => {
-    const size = isHovered || isSelected ? 48 : 42;
-    const bgColor = isSelected ? '#1e40af' : isHovered ? '#3b82f6' : '#2563eb';
-    const borderColor = isSelected ? '#fff' : isHovered ? '#fff' : '#e0e7ff';
-    const borderWidth = isSelected ? 3 : 2;
+const createCircleIcon = (initials, isHovered, isSelected, isAgency, photo) => {
+    const size = isHovered || isSelected ? 46 : 38;
+    const bgColor = isAgency
+        ? (isSelected ? '#1e40af' : isHovered ? '#3b82f6' : '#2563eb')
+        : (isSelected ? '#9a3412' : isHovered ? '#ea580c' : '#c2410c');
+    // With a photo, the ring keeps the colour of the agent type
+    const face = photo
+        ? `<img src="${encodeURI(photo)}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`
+        : initials;
+    const borderColor = photo ? bgColor : isSelected ? '#fff' : isHovered ? '#fff' : '#e0e7ff';
+    const borderWidth = photo || isSelected ? 3 : 2;
     const shadow = isSelected
         ? 'box-shadow: 0 0 0 4px rgba(37,99,235,0.25), 0 4px 12px rgba(0,0,0,0.2);'
         : isHovered
@@ -52,7 +59,7 @@ const createCircleIcon = (initials, isHovered, isSelected) => {
                 cursor: pointer;
                 position: relative;
             ">
-                ${initials}
+                ${face}
                 <div style="
                     position: absolute;
                     bottom: -7px;
@@ -72,8 +79,15 @@ const createCircleIcon = (initials, isHovered, isSelected) => {
     });
 };
 
+const youIcon = L.divIcon({
+    className: 'custom-circle-marker',
+    html: '<div style="width:20px;height:20px;background:#dc2626;border:3px solid #fff;border-radius:50%;box-shadow:0 1px 6px rgba(0,0,0,.4)"></div>',
+    iconSize: [20, 20],
+    iconAnchor: [10, 10],
+});
+
 // Component to fly map to selected agent & enforce bounds
-const MapController = ({ selectedAgent, focusAgents, mapCenter }) => {
+const MapController = ({ selectedAgent, place, focusAgents, mapCenter }) => {
     const map = useMap();
 
     // Enforce Pakistan bounds
@@ -84,7 +98,21 @@ const MapController = ({ selectedAgent, focusAgents, mapCenter }) => {
     }, [map]);
 
     useEffect(() => {
-        if (selectedAgent) {
+        const near = place && selectedAgent && roadKm(selectedAgent.coordinates, place) < 60;
+        if (near) {
+            // Show the customer and the agent together, with room for the card above the pin
+            const { y } = map.getSize();
+            const phone = window.innerWidth < 768;
+            map.flyToBounds([
+                [selectedAgent.coordinates.lat, selectedAgent.coordinates.lng],
+                [place.lat, place.lng],
+            ], {
+                maxZoom: 14,
+                duration: 1,
+                paddingTopLeft: phone ? [45, 125] : [160, Math.min(330, y - 160)],
+                paddingBottomRight: phone ? [45, window.innerHeight * 0.45 + 60] : [160, 40],
+            });
+        } else if (selectedAgent) {
             // Leave room for the card: above the pin on desktop, in the bottom sheet on mobile
             const zoom = 12;
             const height = map.getSize().y;
@@ -110,7 +138,7 @@ const MapController = ({ selectedAgent, focusAgents, mapCenter }) => {
                 map.flyTo([mapCenter.lat, mapCenter.lng], defaultZoom, { duration: 1 });
             }
         }
-    }, [selectedAgent, focusAgents, mapCenter, map]);
+    }, [selectedAgent, place, focusAgents, mapCenter, map]);
 
     return null;
 };
@@ -118,6 +146,8 @@ const MapController = ({ selectedAgent, focusAgents, mapCenter }) => {
 const MapView = ({
     agents,
     focusAgents,
+    country,
+    place,
     hoveredAgent,
     selectedAgent,
     onHoverAgent,
@@ -151,7 +181,7 @@ const MapView = ({
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             />
 
-            <MapController selectedAgent={selectedAgent} focusAgents={focusAgents} />
+            <MapController selectedAgent={selectedAgent} focusAgents={focusAgents} place={place} />
 
             {/* The office is somewhere in this circle; the exact place opens after payment. */}
             {selectedAgent && (
@@ -163,6 +193,22 @@ const MapView = ({
                 />
             )}
 
+            {place && (
+                <Marker position={[place.lat, place.lng]} icon={youIcon} interactive={false} zIndexOffset={-500}>
+                    <Tooltip permanent direction="bottom" offset={[0, 8]}>You</Tooltip>
+                </Marker>
+            )}
+            {place && selectedAgent && (
+                <Polyline
+                    key={`${selectedAgent.id}-${place.lat}-${place.lng}`}
+                    positions={[[place.lat, place.lng], [selectedAgent.coordinates.lat, selectedAgent.coordinates.lng]]}
+                    pathOptions={{ color: '#1d4ed8', weight: 3, dashArray: '8 6' }}
+                    interactive={false}
+                >
+                    <Tooltip permanent direction="center" className="distance-label">{roadKm(selectedAgent.coordinates, place)} km</Tooltip>
+                </Polyline>
+            )}
+
             {agents.map(agent => (
                 <Marker
                     key={agent.id}
@@ -170,7 +216,9 @@ const MapView = ({
                     icon={createCircleIcon(
                         agent.avatar,
                         hoveredAgent === agent.id,
-                        selectedAgent?.id === agent.id
+                        selectedAgent?.id === agent.id,
+                        agent.type === 'agency',
+                        agent.photo
                     )}
                     ref={(ref) => {
                         if (ref) markerRefs.current[agent.id] = ref;
@@ -187,7 +235,7 @@ const MapView = ({
                         offset={[0, -5]}
                         autoPan={false}
                     >
-                        <AgentPopup agent={agent} onClose={onClosePopup} />
+                        <AgentPopup agent={agent} country={country} place={place} onClose={onClosePopup} />
                     </Popup>
                 </Marker>
             ))}

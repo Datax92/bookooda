@@ -8,6 +8,7 @@ import Contact from './Pages/Contact'
 import Support from './Pages/Support'
 import Search from './Pages/Search'
 import BookAgent from './Pages/BookAgent'
+import AgentPublicProfile from './Pages/AgentPublicProfile'
 import AuthPage from './Auth/AuthPage'
 import ScrollToTop from './Components/ScrollToTop'
 
@@ -74,6 +75,7 @@ function App() {
           <Route path="/contact" element={<><Navbar /><Contact /><Footer /></>} />
           <Route path="/support" element={<><Navbar /><Support /><Footer /></>} />
           <Route path="/search" element={<><Navbar /><Search /><Footer /></>} />
+          <Route path="/agent/:agentId" element={<><Navbar /><AgentPublicProfile /><Footer /></>} />
           <Route path="/book/:agentId" element={<><Navbar /><BookAgent /><Footer /></>} />
           <Route path="/auth" element={<><Navbar /><AuthPage /><Footer /></>} />
 

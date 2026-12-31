@@ -7,6 +7,11 @@ import { cities, serviceTypes } from './searchData';
 const SearchPanel = ({
     agents,
     trip,
+    country,
+    place,
+    comparedIds,
+    onCompare,
+    renderTools,
     onClearTrip,
     searchQuery,
     onSearchChange,
@@ -152,6 +157,8 @@ const SearchPanel = ({
 
             <TripSummary trip={trip} onClear={onClearTrip} />
 
+            {renderTools('my-area')}
+
             {/* Results Count */}
             <div className="px-4 py-2.5 border-b border-gray-50 bg-gray-50/50">
                 <p className="text-xs text-gray-500">
@@ -167,8 +174,13 @@ const SearchPanel = ({
                         <AgentCard
                             key={agent.id}
                             agent={agent}
-                            isHovered={hoveredAgent === agent.id}
+                            country={country}
+                            place={place}
+                            isCompared={comparedIds.includes(agent.id)}
+                            compareFull={comparedIds.length >= 3}
+                            onCompare={onCompare}
                             isSelected={selectedAgent?.id === agent.id}
+                            isHovered={hoveredAgent === agent.id}
                             onHover={onHoverAgent}
                             onLeave={onLeaveAgent}
                             onClick={onSelectAgent}

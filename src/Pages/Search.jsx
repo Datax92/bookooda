@@ -6,6 +6,11 @@ import MapView from '../Components/Search/MapView';
 import MobileSheet from '../Components/Search/MobileSheet';
 import { publicAgents as allAgents } from '../data/publicAgents';
 import { searchAgents } from '../utils/agentSearch';
+import { filesFor } from '../utils/agentFiles';
+import { roadKm } from '../utils/distance';
+import { useMyPlace } from '../utils/useMyPlace';
+import ListTools from '../Components/Search/ListTools';
+import CompareAgents from '../Components/Search/CompareAgents';
 
 import 'leaflet/dist/leaflet.css';
 
@@ -32,6 +37,20 @@ const Search = () => {
         setParams({});
     }, [setParams]);
 
+    const country = params.get('country') || '';
+    const [place, setPlace] = useMyPlace();
+    const [chosenSort, setChosenSort] = useState('');
+    const [type, setType] = useState('');
+    const [comparedIds, setComparedIds] = useState([]);
+    const sort = chosenSort === 'near' && !place ? 'files' : chosenSort || (place ? 'near' : 'files');
+    const changePlace = useCallback((next) => {
+        setPlace(next);
+        setChosenSort(next ? 'near' : '');
+    }, [setPlace]);
+    const toggleCompare = useCallback((id) => {
+        setComparedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id].slice(0, 3));
+    }, []);
+
     // Filter agents based on search query and filters
     const filteredAgents = useMemo(() => {
         return (trip ? trip.agents : allAgents).filter(agent => {
@@ -44,6 +63,8 @@ const Search = () => {
                 const matchesTags = agent.tags.some(t => t.toLowerCase().includes(query));
                 if (!matchesName && !matchesCity && !matchesServices && !matchesTags) return false;
             }
+
+            if (type && agent.type !== type) return false;
 
             // City filter
             if (filters.city && agent.city !== filters.city) return false;
@@ -59,7 +80,36 @@ const Search = () => {
 
             return true;
         });
-    }, [searchQuery, filters, trip]);
+    }, [searchQuery, filters, trip, type]);
+
+    const sortedAgents = useMemo(() => {
+        const orders = {
+            near: (a, b) => roadKm(a.coordinates, place) - roadKm(b.coordinates, place),
+            files: (a, b) => filesFor(b, country) - filesFor(a, country) || b.completed - a.completed,
+            rating: (a, b) => b.rating - a.rating || b.reviews - a.reviews,
+            price: (a, b) => a.startingPrice - b.startingPrice,
+        };
+        return [...filteredAgents].sort(orders[sort]);
+    }, [filteredAgents, sort, place, country]);
+
+    const listProps = {
+        country,
+        place,
+        comparedIds,
+        onCompare: toggleCompare,
+        renderTools: (id) => (
+            <ListTools
+                id={id}
+                country={country}
+                place={place}
+                onPlace={changePlace}
+                sort={sort}
+                onSort={setChosenSort}
+                type={type}
+                onType={(next) => { setType(next); setSelectedAgent(null); }}
+            />
+        ),
+    };
 
     const handleSearchChange = useCallback((value) => {
         setSearchQuery(value);
@@ -100,7 +150,8 @@ const Search = () => {
                     {/* Left Panel – Desktop only */}
                     <div className="hidden md:flex w-[380px] flex-shrink-0 border-r border-gray-200 shadow-[2px_0_8px_rgba(0,0,0,0.04)] z-10 flex-col">
                         <SearchPanel
-                            agents={filteredAgents}
+                            {...listProps}
+                            agents={sortedAgents}
                             searchQuery={searchQuery}
                             onSearchChange={handleSearchChange}
                             hoveredAgent={hoveredAgent}
@@ -120,6 +171,8 @@ const Search = () => {
                         <MapView
                             agents={filteredAgents}
                             focusAgents={trip?.agents}
+                            country={country}
+                            place={place}
                             hoveredAgent={hoveredAgent}
                             selectedAgent={selectedAgent}
                             onHoverAgent={handleHoverAgent}
@@ -132,7 +185,8 @@ const Search = () => {
 
                 {/* Mobile Sheet */}
                 <MobileSheet
-                    agents={filteredAgents}
+                    {...listProps}
+                    agents={sortedAgents}
                     searchQuery={searchQuery}
                     onSearchChange={handleSearchChange}
                     selectedAgent={selectedAgent}
@@ -140,6 +194,12 @@ const Search = () => {
                     onClosePopup={handleClosePopup}
                     trip={trip}
                     onClearTrip={clearTrip}
+                />
+                <CompareAgents
+                    agents={comparedIds.map(id => allAgents.find(a => a.id === id))}
+                    country={country}
+                    place={place}
+                    onClear={() => setComparedIds([])}
                 />
             </div>
         </>

@@ -1,11 +1,19 @@
 import React, { useState, useRef } from 'react';
-import { FiSearch, FiX, FiChevronUp, FiChevronDown, FiMapPin, FiStar, FiCheckCircle } from 'react-icons/fi';
+import { FiSearch, FiX, FiChevronUp, FiChevronDown, FiStar } from 'react-icons/fi';
 import BookNow from './BookNow';
 import TripSummary from './TripSummary';
+import AgentCard from './AgentCard';
+import ProfileLink from './ProfileLink';
+import { AgentPhoto, FilesLine, PlaceLine, SampleTag, TypeBadge } from './AgentFacts';
 
 const MobileSheet = ({
     agents,
     trip,
+    country,
+    place,
+    comparedIds,
+    onCompare,
+    renderTools,
     onClearTrip,
     searchQuery,
     onSearchChange,
@@ -98,76 +106,50 @@ const MobileSheet = ({
                     </div>
                 </div>
 
-                {!selectedAgent && <TripSummary trip={trip} onClear={onClearTrip} />}
-
                 {/* Selected Agent Detail */}
                 {selectedAgent && (
-                    <div className="p-4 border-b border-gray-100 bg-blue-50/50">
-                        <div className="flex items-start gap-3">
-                            <div className="w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
-                                {selectedAgent.avatar}
-                            </div>
-                            <div className="flex-1">
-                                <div className="flex items-center gap-1.5 mb-0.5">
-                                    <h3 className="text-sm font-bold text-gray-900">{selectedAgent.name}</h3>
-                                    {selectedAgent.verified && <FiCheckCircle className="w-3.5 h-3.5 text-blue-500" />}
-                                    {selectedAgent.sample && <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold flex-shrink-0">Sample</span>}
-                                </div>
-                                <div className="flex items-center gap-2 mb-2">
-                                    <span className="flex items-center gap-1 text-xs text-gray-500">
-                                        <FiMapPin className="w-3 h-3" />{selectedAgent.city}
-                                    </span>
-                                    <span className="flex items-center gap-1 text-xs text-amber-500 font-medium">
-                                        <FiStar className="w-3 h-3 fill-amber-400" />{selectedAgent.rating}
-                                    </span>
-                                </div>
-                                <div className="flex flex-wrap gap-1 mb-3">
-                                    {selectedAgent.services.map(s => (
-                                        <span key={s} className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-medium">{s}</span>
-                                    ))}
-                                </div>
-                                <BookNow agentId={selectedAgent.id} />
-                            </div>
-                            <button onClick={onClosePopup} className="p-1 cursor-pointer">
-                                <FiX className="w-4 h-4 text-gray-400" />
+                    <div className="p-4 border-b border-gray-100 bg-blue-50/50 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                            <span className="flex items-center gap-1.5">
+                                <AgentPhoto agent={selectedAgent} className="w-10 h-10 text-sm" />
+                                <b className="text-base text-gray-900">{selectedAgent.name}</b>
+                                <SampleTag agent={selectedAgent} />
+                                <span className="flex items-center gap-1 text-xs font-medium text-amber-700"><FiStar className="w-3 h-3 fill-amber-400" />{selectedAgent.rating}</span>
+                            </span>
+                            <button onClick={onClosePopup} aria-label="Close" className="p-1 cursor-pointer">
+                                <FiX className="w-5 h-5 text-gray-500" />
                             </button>
+                        </div>
+                        <div className="flex items-center justify-between">
+                            <TypeBadge agent={selectedAgent} />
+                            <b className="text-sm text-gray-900">PKR {selectedAgent.startingPrice.toLocaleString('en-US')}</b>
+                        </div>
+                        <FilesLine agent={selectedAgent} country={country} />
+                        <PlaceLine agent={selectedAgent} place={place} />
+                        <div className="grid grid-cols-2 gap-2">
+                            <ProfileLink agentId={selectedAgent.id} />
+                            <BookNow agentId={selectedAgent.id} note={false} />
                         </div>
                     </div>
                 )}
 
                 {/* Agent List */}
                 <div className="overflow-y-auto flex-1" style={{ height: 'calc(100% - 60px)' }}>
-                    <div className="p-3 space-y-2">
+                    {!selectedAgent && <TripSummary trip={trip} onClear={onClearTrip} />}
+                    {!selectedAgent && renderTools('my-area-phone')}
+                    <div className="p-3 pb-20 space-y-2">
                         {agents.map(agent => (
-                            <div
+                            <AgentCard
                                 key={agent.id}
-                                onClick={() => onSelectAgent(agent)}
-                                className={`p-3 rounded-xl border cursor-pointer transition-all duration-200 ${selectedAgent?.id === agent.id
-                                    ? 'bg-blue-50 border-blue-200'
-                                    : 'bg-white border-gray-100 active:bg-gray-50'
-                                    }`}
-                            >
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
-                                        {agent.avatar}
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <div className="flex items-center gap-1">
-                                            <h4 className="text-sm font-bold text-gray-900 truncate">{agent.name}</h4>
-                                            {agent.verified && <FiCheckCircle className="w-3 h-3 text-blue-500 flex-shrink-0" />}
-                                            {agent.sample && <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold flex-shrink-0">Sample</span>}
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-xs text-gray-500">{agent.city}</span>
-                                            <span className="flex items-center gap-0.5 text-xs text-amber-500"><FiStar className="w-3 h-3 fill-amber-400" />{agent.rating}</span>
-                                        </div>
-                                    </div>
-                                    <div className="text-right flex-shrink-0">
-                                        <p className="text-xs font-bold text-gray-900">PKR {agent.startingPrice.toLocaleString()}</p>
-                                        <p className="text-[10px] text-gray-400">{agent.tags[0]}</p>
-                                    </div>
-                                </div>
-                            </div>
+                                agent={agent}
+                                country={country}
+                                place={place}
+                                isCompared={comparedIds.includes(agent.id)}
+                                compareFull={comparedIds.length >= 3}
+                                onCompare={onCompare}
+                                isSelected={selectedAgent?.id === agent.id}
+                                onClick={onSelectAgent}
+                            />
                         ))}
                     </div>
                 </div>

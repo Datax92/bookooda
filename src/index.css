@@ -122,6 +122,20 @@
     display: none;
 }
 
+/* Distance on the line between the customer and the agent */
+.distance-label.leaflet-tooltip {
+    background: #1e3a8a;
+    border: 0;
+    border-radius: 12px;
+    color: #fff;
+    font-weight: 700;
+    padding: 3px 10px;
+}
+
+.distance-label.leaflet-tooltip::before {
+    display: none;
+}
+
 /* On phones the bottom sheet shows the same details */
 @media (max-width: 767px) {
     .agent-popup-container {

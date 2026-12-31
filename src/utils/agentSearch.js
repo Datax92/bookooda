@@ -54,7 +54,9 @@ export const searchAgents = (agents, { country = '', visa = '', city = '', ratin
             && (!use.rating || wishes.rating(a))
             && (!use.budget || wishes.budget(a))
             // One service has to fit both the country and the visa type
-            && (!tests.length || a.services.some((s) => tests.every((t) => t(s.toLowerCase())))));
+            && (!tests.length || a.services.some((s) => tests.every((t) => t(s.toLowerCase())))
+                // or the agent has done files for that country and offers that visa type
+                || (use.country && a.files[country] > 0 && (!use.visa || a.services.some((s) => visaTest(s.toLowerCase()))))));
     };
 
     const asked = { country: Boolean(country), visa: Boolean(visaTest), city: Boolean(cityInfo), rating: minRating > 0, budget: maxPrice > 0 };

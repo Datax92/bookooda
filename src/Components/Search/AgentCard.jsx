@@ -1,84 +1,50 @@
 import React from 'react';
-import { FiStar, FiMapPin, FiArrowRight, FiCheckCircle } from 'react-icons/fi';
+import { Link, useLocation } from 'react-router-dom';
+import { FiStar, FiCheckCircle, FiArrowRight } from 'react-icons/fi';
+import { AgentPhoto, FilesLine, PlaceLine, SampleTag, TypeBadge } from './AgentFacts';
 
-const AgentCard = ({ agent, isHovered, isSelected, onHover, onLeave, onClick }) => {
+const AgentCard = ({ agent, country, place, isHovered, isSelected, onHover, onLeave, onClick, isCompared, onCompare, compareFull }) => {
+    const { search } = useLocation();
     return (
         <div
-            onMouseEnter={() => onHover(agent.id)}
+            onMouseEnter={() => onHover?.(agent.id)}
             onMouseLeave={onLeave}
             onClick={() => onClick(agent)}
-            className={`p-4 rounded-xl border cursor-pointer transition-all duration-300 group ${isSelected
-                ? 'bg-blue-50 border-blue-200 shadow-md shadow-blue-100'
-                : isHovered
-                    ? 'bg-blue-50/50 border-blue-100 shadow-sm'
-                    : 'bg-white border-gray-100 hover:border-blue-100 hover:shadow-sm'
-                }`}
+            className={`p-3.5 rounded-xl border cursor-pointer transition-all duration-300 ${isSelected
+                ? 'bg-blue-50 border-blue-300 shadow-md shadow-blue-100'
+                : isHovered ? 'bg-blue-50/50 border-blue-100 shadow-sm' : 'bg-white border-gray-100 hover:border-blue-100 hover:shadow-sm'}`}
         >
-            <div className="flex items-start gap-3">
-                {/* Avatar */}
-                <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-sm font-bold flex-shrink-0 transition-colors duration-300 ${isSelected
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gradient-to-br from-blue-500 to-blue-600 text-white'
-                    }`}>
-                    {agent.avatar}
-                </div>
-
-                {/* Info */}
+            <div className="flex items-start gap-3 mb-2">
+                <AgentPhoto agent={agent} />
                 <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5 mb-0.5">
-                        <h3 className="text-sm font-bold text-gray-900 truncate">
-                            {agent.name}
-                        </h3>
-                        {agent.verified && (
-                            <FiCheckCircle className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
-                        )}
-                        {agent.sample && <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold flex-shrink-0">Sample</span>}
+                    <div className="flex items-center gap-1.5">
+                        <h3 className="text-sm font-bold text-gray-900 truncate">{agent.name}</h3>
+                        {agent.verified && <FiCheckCircle className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />}
+                        <SampleTag agent={agent} />
                     </div>
-
-                    <div className="flex items-center gap-2 mb-2">
-                        <span className="flex items-center gap-1 text-xs text-gray-500">
-                            <FiMapPin className="w-3 h-3" />
-                            {agent.city}
-                        </span>
-                        <span className="w-1 h-1 rounded-full bg-gray-300" />
-                        <span className="flex items-center gap-1 text-xs text-amber-500 font-medium">
-                            <FiStar className="w-3 h-3 fill-amber-400" />
-                            {agent.rating}
-                        </span>
-                        <span className="text-xs text-gray-400">({agent.reviews})</span>
-                    </div>
-
-                    {/* Tags */}
-                    <div className="flex flex-wrap gap-1.5 mb-2.5">
-                        {agent.tags.map(tag => (
-                            <span key={tag} className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 text-[11px] font-semibold">
-                                {tag}
-                            </span>
-                        ))}
-                        <span className="px-2 py-0.5 rounded-full bg-gray-50 text-gray-500 text-[11px] font-medium">
-                            {agent.experience}
-                        </span>
-                    </div>
-
-                    {/* Services */}
-                    <p className="text-xs text-gray-400 mb-3 truncate">
-                        {agent.services.join(' • ')}
+                    <p className="flex items-center gap-1 text-xs text-gray-500 !m-0">
+                        <FiStar className="w-3 h-3 text-amber-500 fill-amber-400" />
+                        <b className="text-amber-700">{agent.rating}</b> ({agent.reviews}) · {agent.experience.toLowerCase()}
                     </p>
-
-                    {/* Bottom row */}
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <span className="text-xs text-gray-400">From </span>
-                            <span className="text-sm font-bold text-gray-900">
-                                PKR {agent.startingPrice.toLocaleString()}
-                            </span>
-                        </div>
-                        <button className="flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 transition-colors duration-200 group-hover:gap-1.5 cursor-pointer">
-                            View Details
-                            <FiArrowRight className="w-3 h-3 transition-transform duration-200 group-hover:translate-x-0.5" />
-                        </button>
-                    </div>
                 </div>
+                <div className="text-right flex-shrink-0">
+                    <span className="block text-[10px] text-gray-500">From</span>
+                    <span className="block text-sm font-bold text-gray-900">PKR {agent.startingPrice.toLocaleString('en-US')}</span>
+                </div>
+            </div>
+            <div className="space-y-2">
+                <TypeBadge agent={agent} />
+                <FilesLine agent={agent} country={country} />
+                <PlaceLine agent={agent} place={place} />
+            </div>
+            <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-gray-100" onClick={(e) => e.stopPropagation()}>
+                <label className={`flex items-center gap-1.5 text-xs ${!isCompared && compareFull ? 'text-gray-400' : 'text-gray-600 cursor-pointer'}`}>
+                    <input type="checkbox" className="w-4 h-4 accent-blue-600" checked={isCompared} disabled={!isCompared && compareFull} onChange={() => onCompare(agent.id)} />
+                    Compare
+                </label>
+                <Link to={`/agent/${agent.id}${search}`} className="flex items-center gap-1 py-1 text-xs font-semibold !text-blue-700">
+                    View Profile <FiArrowRight className="w-3 h-3" />
+                </Link>
             </div>
         </div>
     );
