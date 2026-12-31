@@ -1,5 +1,6 @@
 import React from 'react';
-import { FiStar, FiMapPin, FiCheckCircle, FiExternalLink, FiMessageCircle, FiX } from 'react-icons/fi';
+import { FiStar, FiMapPin, FiCheckCircle, FiX } from 'react-icons/fi';
+import BookNow from './BookNow';
 
 const AgentPopup = ({ agent, onClose }) => {
     if (!agent) return null;
@@ -22,6 +23,7 @@ const AgentPopup = ({ agent, onClose }) => {
                         <div className="flex items-center gap-1.5">
                             <h3 className="text-white font-bold text-sm">{agent.name}</h3>
                             {agent.verified && <FiCheckCircle className="w-3.5 h-3.5 text-blue-200" />}
+                            {agent.sample && <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold flex-shrink-0">Sample</span>}
                         </div>
                         <div className="flex items-center gap-2 mt-0.5">
                             <span className="flex items-center gap-1 text-blue-100 text-xs">
@@ -70,16 +72,7 @@ const AgentPopup = ({ agent, onClose }) => {
                 </div>
 
                 {/* Buttons */}
-                <div className="flex gap-2">
-                    <button className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 transition-colors cursor-pointer">
-                        <FiExternalLink className="w-3.5 h-3.5" />
-                        View Profile
-                    </button>
-                    <button className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl border-2 border-blue-100 text-blue-600 text-xs font-bold hover:bg-blue-50 transition-colors cursor-pointer">
-                        <FiMessageCircle className="w-3.5 h-3.5" />
-                        Contact
-                    </button>
-                </div>
+                <BookNow agentId={agent.id} />
             </div>
         </div>
     );

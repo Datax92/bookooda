@@ -32,6 +32,19 @@ class BookingApi {
     return res.json();
   }
 
+  // GET /bookings/{id}/agent-contact — NOT BUILT ON THE SERVER YET.
+  // The server must check the login token, that the booking is this user's and that it
+  // is fully paid, and only then return { name, agency_name, phone, whatsapp, email,
+  // address, license_number }. Unpaid -> 402 or 403, treated as null (locked).
+  async getAgentContact(bookingId) {
+    const res = await fetch(`${BASE_URL}/bookings/${encodeURIComponent(bookingId)}/agent-contact`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('bookooda_token') || ''}` },
+    });
+    if (res.status === 402 || res.status === 403) return null;
+    if (!res.ok) throw new Error('Failed to load agent details');
+    return res.json();
+  }
+
   // GET /bookings/user/{user_id}
   async listByUser(userId) {
     const res = await fetch(`${BASE_URL}/bookings/user/${userId}`);

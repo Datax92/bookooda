@@ -1,5 +1,7 @@
 import { savedAgents } from '../../data/mockData';
-import { Star, MapPin, BadgeCheck, Phone, Mail } from 'lucide-react';
+import BookNow from '../../Components/Search/BookNow';
+import { shortName } from '../../utils/publicAgent';
+import { Star, MapPin, BadgeCheck } from 'lucide-react';
 
 const SavedAgents = () => {
     return (
@@ -19,7 +21,7 @@ const SavedAgents = () => {
                             </div>
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-1.5">
-                                    <h3 className="text-base font-semibold text-gray-900 truncate">{agent.name}</h3>
+                                    <h3 className="text-base font-semibold text-gray-900 truncate">{shortName(agent.name)}</h3>
                                     {agent.verified && <BadgeCheck size={16} className="text-blue-500 shrink-0" />}
                                 </div>
                                 <p className="text-sm text-gray-500">{agent.speciality}</p>
@@ -46,14 +48,7 @@ const SavedAgents = () => {
                         </div>
 
                         {/* Actions */}
-                        <div className="grid grid-cols-2 gap-2">
-                            <button className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors">
-                                <Phone size={14} /> Contact
-                            </button>
-                            <button className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-gray-200 text-gray-700 text-sm font-medium hover:bg-gray-50 transition-colors">
-                                <Mail size={14} /> Message
-                            </button>
-                        </div>
+                        <BookNow />
                     </div>
                 ))}
             </div>

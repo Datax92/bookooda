@@ -1,7 +1,8 @@
 import React, { useRef, useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import AgentPopup from './AgentPopup';
+import { APPROX_RADIUS_M } from '../../utils/publicAgent';
 import { defaultCenter, defaultZoom } from './searchData';
 
 // Fix leaflet default marker icon issue
@@ -84,9 +85,14 @@ const MapController = ({ selectedAgent, mapCenter }) => {
 
     useEffect(() => {
         if (selectedAgent) {
+            // Leave room for the card: above the pin on desktop, in the bottom sheet on mobile
+            const zoom = 12;
+            const height = map.getSize().y;
+            const shift = window.innerWidth < 768 ? -height * 0.15 : Math.min(210, height / 2 - 50);
+            const pin = map.project([selectedAgent.coordinates.lat, selectedAgent.coordinates.lng], zoom);
             map.flyTo(
-                [selectedAgent.coordinates.lat, selectedAgent.coordinates.lng],
-                12,
+                map.unproject(pin.subtract([0, shift]), zoom),
+                zoom,
                 { duration: 1.5, easeLinearity: 0.25 }
             );
         } else {
@@ -139,6 +145,16 @@ const MapView = ({
 
             <MapController selectedAgent={selectedAgent} />
 
+            {/* The office is somewhere in this circle; the exact place opens after payment. */}
+            {selectedAgent && (
+                <Circle
+                    center={[selectedAgent.coordinates.lat, selectedAgent.coordinates.lng]}
+                    radius={APPROX_RADIUS_M}
+                    interactive={false}
+                    pathOptions={{ color: '#2563eb', weight: 2, dashArray: '6 5', fillOpacity: 0.15 }}
+                />
+            )}
+
             {agents.map(agent => (
                 <Marker
                     key={agent.id}
@@ -161,8 +177,7 @@ const MapView = ({
                         closeButton={false}
                         className="agent-popup-container"
                         offset={[0, -5]}
-                        autoPan={true}
-                        autoPanPadding={[50, 50]}
+                        autoPan={false}
                     >
                         <AgentPopup agent={agent} onClose={onClosePopup} />
                     </Popup>

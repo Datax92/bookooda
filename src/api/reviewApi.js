@@ -9,6 +9,8 @@
  *   PATCH /reviews/{id}              { rating?, comment?, is_flagged? }                  -> ReviewRead
  *   POST /reviews/{id}/flag                                                              -> ReviewRead
  */
+import { hasContactDetails } from '../utils/publicAgent';
+
 const BASE_URL = import.meta.env.VITE_REVIEW_SERVICE_URL || 'http://localhost:8006';
 
 async function handle(res) {
@@ -30,6 +32,9 @@ async function handle(res) {
 class ReviewApi {
   // POST /reviews — one review per booking, 409 if already exists
   async createReview({ userId, agentId, bookingId, rating, comment }) {
+    if (hasContactDetails(comment)) {
+      throw new Error('Please remove phone numbers, emails and links from your review.');
+    }
     const res = await fetch(`${BASE_URL}/reviews`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

@@ -32,6 +32,7 @@ const AgentCard = ({ agent, isHovered, isSelected, onHover, onLeave, onClick }) 
                         {agent.verified && (
                             <FiCheckCircle className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
                         )}
+                        {agent.sample && <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold flex-shrink-0">Sample</span>}
                     </div>
 
                     <div className="flex items-center gap-2 mb-2">

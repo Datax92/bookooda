@@ -3,7 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import SearchPanel from '../Components/Search/SearchPanel';
 import MapView from '../Components/Search/MapView';
 import MobileSheet from '../Components/Search/MobileSheet';
-import { agents as allAgents } from '../Components/Search/searchData';
+import { publicAgents as allAgents } from '../data/publicAgents';
 
 import 'leaflet/dist/leaflet.css';
 

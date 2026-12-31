@@ -122,6 +122,13 @@
     display: none;
 }
 
+/* On phones the bottom sheet shows the same details */
+@media (max-width: 767px) {
+    .agent-popup-container {
+        display: none;
+    }
+}
+
 /* Custom Marker Reset */
 .custom-pill-marker,
 .custom-circle-marker {

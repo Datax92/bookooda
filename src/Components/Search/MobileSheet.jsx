@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { FiSearch, FiX, FiChevronUp, FiChevronDown, FiMapPin, FiStar, FiCheckCircle, FiExternalLink, FiMessageCircle } from 'react-icons/fi';
+import { FiSearch, FiX, FiChevronUp, FiChevronDown, FiMapPin, FiStar, FiCheckCircle } from 'react-icons/fi';
+import BookNow from './BookNow';
 
 const MobileSheet = ({
     agents,
@@ -105,6 +106,7 @@ const MobileSheet = ({
                                 <div className="flex items-center gap-1.5 mb-0.5">
                                     <h3 className="text-sm font-bold text-gray-900">{selectedAgent.name}</h3>
                                     {selectedAgent.verified && <FiCheckCircle className="w-3.5 h-3.5 text-blue-500" />}
+                                    {selectedAgent.sample && <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold flex-shrink-0">Sample</span>}
                                 </div>
                                 <div className="flex items-center gap-2 mb-2">
                                     <span className="flex items-center gap-1 text-xs text-gray-500">
@@ -119,14 +121,7 @@ const MobileSheet = ({
                                         <span key={s} className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-medium">{s}</span>
                                     ))}
                                 </div>
-                                <div className="flex gap-2">
-                                    <button className="flex-1 flex items-center justify-center gap-1 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">
-                                        <FiExternalLink className="w-3 h-3" /> View Profile
-                                    </button>
-                                    <button className="flex-1 flex items-center justify-center gap-1 py-2 rounded-xl border border-blue-200 text-blue-600 text-xs font-bold cursor-pointer">
-                                        <FiMessageCircle className="w-3 h-3" /> Contact
-                                    </button>
-                                </div>
+                                <BookNow agentId={selectedAgent.id} />
                             </div>
                             <button onClick={onClosePopup} className="p-1 cursor-pointer">
                                 <FiX className="w-4 h-4 text-gray-400" />

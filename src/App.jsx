@@ -7,6 +7,7 @@ import About from './Pages/About'
 import Contact from './Pages/Contact'
 import Support from './Pages/Support'
 import Search from './Pages/Search'
+import BookAgent from './Pages/BookAgent'
 import AuthPage from './Auth/AuthPage'
 import ScrollToTop from './Components/ScrollToTop'
 
@@ -31,6 +32,7 @@ import { useLocation } from 'react-router-dom'
 // User pages
 import UserDashboard from './Pages/user/UserDashboard'
 import MyBookings from './Pages/user/MyBookings'
+import BookedAgent from './Pages/user/BookedAgent'
 import VisaApplications from './Pages/user/VisaApplications'
 import SavedAgents from './Pages/user/SavedAgents'
 import PaymentHistory from './Pages/user/PaymentHistory'
@@ -72,6 +74,7 @@ function App() {
           <Route path="/contact" element={<><Navbar /><Contact /><Footer /></>} />
           <Route path="/support" element={<><Navbar /><Support /><Footer /></>} />
           <Route path="/search" element={<><Navbar /><Search /><Footer /></>} />
+          <Route path="/book/:agentId" element={<><Navbar /><BookAgent /><Footer /></>} />
           <Route path="/auth" element={<><Navbar /><AuthPage /><Footer /></>} />
 
           {/* ── Hotel, Agent & Car Onboarding (standalone full-page) ── */}
@@ -96,6 +99,7 @@ function App() {
           >
             <Route index element={<UserDashboard />} />
             <Route path="bookings" element={<MyBookings />} />
+            <Route path="bookings/:bookingId/agent" element={<BookedAgent />} />
             <Route path="visa" element={<VisaApplications />} />
             <Route path="agents" element={<SavedAgents />} />
             <Route path="chat" element={<AgentCustomerChat />} />

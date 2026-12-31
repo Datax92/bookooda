@@ -1,14 +1,14 @@
 import React from 'react';
-import { HiStar, HiUserGroup, HiX } from 'react-icons/hi';
-import { HiPhone, HiEnvelope } from 'react-icons/hi2';
+import { HiStar } from 'react-icons/hi';
+import BookNow from '../Search/BookNow';
+import { shortName } from '../../utils/publicAgent';
 
 const AgentCard = ({ agent }) => {
     return (
         <div className="bg-white rounded-xl p-5 border border-gray-100 hover:border-blue-200 hover:shadow-md transition-all duration-300">
             <div className="flex items-start justify-between mb-3">
                 <div className="flex-1">
-                    <h4 className="font-bold text-gray-900 text-lg mb-1">{agent.name}</h4>
-                    <p className="text-sm text-gray-600 mb-2">{agent.agency}</p>
+                    <h4 className="font-bold text-gray-900 text-lg mb-1">{shortName(agent.name)}</h4>
                     <p className="text-xs text-gray-500">📍 {agent.city}</p>
                 </div>
                 <div className="flex flex-col items-end">
@@ -42,15 +42,7 @@ const AgentCard = ({ agent }) => {
             </div>
 
             {/* Action Buttons */}
-            <div className="flex gap-2">
-                <button className="flex-1 flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md">
-                    <HiPhone className="text-base" />
-                    Contact
-                </button>
-                <button className="flex-1 flex items-center justify-center gap-2 border-2 border-blue-600 text-blue-600 hover:bg-blue-50 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200">
-                    View Profile
-                </button>
-            </div>
+            <BookNow />
         </div>
     );
 };
