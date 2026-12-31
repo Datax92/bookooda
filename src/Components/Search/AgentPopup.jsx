@@ -1,3 +1,4 @@
+import { priceText, ratingText, experienceText } from '../../utils/agentText';
 import React from 'react';
 import { FiStar, FiCheckCircle, FiX } from 'react-icons/fi';
 import BookNow from './BookNow';
@@ -26,14 +27,14 @@ const AgentPopup = ({ agent, country, place, onClose }) => {
                         <SampleTag agent={agent} />
                     </div>
                     <span className="flex items-center gap-1 text-white text-xs mt-0.5">
-                        <FiStar className="w-3 h-3 text-yellow-300 fill-yellow-300" />{agent.rating} ({agent.reviews}) · {agent.experience.toLowerCase()}
+                        <FiStar className="w-3 h-3 text-yellow-300 fill-yellow-300" />{ratingText(agent)}{agent.experience && ` · ${experienceText(agent)}`}
                     </span>
                 </div>
             </div>
             <div className="p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between">
                     <TypeBadge agent={agent} />
-                    <b className="text-sm text-gray-900">PKR {agent.startingPrice.toLocaleString('en-US')}</b>
+                    <b className="text-sm text-gray-900">{priceText(agent)}</b>
                 </div>
                 <FilesLine agent={agent} country={country} />
                 <PlaceLine agent={agent} place={place} />

@@ -8,7 +8,7 @@
  *   GET  /fraud-alerts/{id}                                                                            -> FraudAlertRead
  *   POST /fraud-alerts/{id}/resolve           { status, resolved_by_id, resolution_notes? }            -> FraudAlertRead (409 if not open/auto_actioned)
  */
-const BASE_URL = import.meta.env.VITE_FRAUD_SERVICE_URL || 'http://localhost:8010';
+const BASE_URL = '/api';
 
 async function handle(res) {
   if (!res.ok) {

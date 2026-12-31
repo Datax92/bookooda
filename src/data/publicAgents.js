@@ -1,6 +1,6 @@
 // The agents shown on the search map, profile and booking page, safe for customers to see.
 // All of these are samples: made-up people and numbers, marked as samples on every screen.
-// Replace this with the server's list once it is online.
+// Real agents come from the server and are added in utils/usePublicAgents.js.
 import { agents } from '../Components/Search/searchData';
 import { toPublicAgent } from '../utils/publicAgent';
 
@@ -68,4 +68,3 @@ export const publicAgents = [...agents, ...extraAgents].map((agent) => {
     });
 });
 
-export const findPublicAgent = (id) => publicAgents.find((a) => String(a.id) === String(id));

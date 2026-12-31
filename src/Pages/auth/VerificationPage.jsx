@@ -6,18 +6,20 @@ import VerificationStatus from '../../Components/dashboard/VerificationStatus';
 import { Upload, Send, ArrowLeft, CheckCircle, AlertCircle, FileText, Image } from 'lucide-react';
 
 const VerificationPage = () => {
-    const { user, verificationStatus, submitVerification, getMyVerification } = useAuth();
+    const { user, verificationStatus, submitVerification, getMyVerification, isLoading } = useAuth();
     const navigate = useNavigate();
     const [formData, setFormData] = useState({});
     const [uploadedFiles, setUploadedFiles] = useState({});
     const [errors, setErrors] = useState({});
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [showSuccess, setShowSuccess] = useState(false);
+    const [correcting, setCorrecting] = useState(false);
     const [myVerification, setMyVerification] = useState(null);
 
     const config = user ? VERIFICATION_CONFIGS[user.role] : null;
 
     useEffect(() => {
+        if (isLoading) return;
         if (!user) {
             navigate('/auth');
             return;
@@ -47,21 +49,24 @@ const VerificationPage = () => {
                 setFormData(existing.verificationData);
             }
         }
-    }, [user, verificationStatus]);
+    }, [isLoading, user, verificationStatus]);
+
+    if (!user) return null;
 
     // If pending or under_review, show status page
     if (verificationStatus === 'pending' || verificationStatus === 'under_review') {
-        return <VerificationStatus verification={myVerification} />;
+        return <VerificationStatus verification={getMyVerification()} />;
     }
 
     // If rejected, show status first with option to resubmit
-    if (verificationStatus === 'rejected' && myVerification && !showSuccess) {
+    if (verificationStatus === 'rejected' && myVerification && !showSuccess && !correcting) {
         return (
             <VerificationStatus
                 verification={myVerification}
                 onResubmit={() => {
                     // Allow editing the form again
                     setFormData(myVerification.verificationData || {});
+                    setCorrecting(true);
                 }}
             />
         );
@@ -91,10 +96,6 @@ const VerificationPage = () => {
     };
 
     const validate = () => {
-        // TEMPORARY TESTING BYPASS
-        setErrors({});
-        return true;
-
         const newErrors = {};
         config.fields.forEach(field => {
             if (field.required && !formData[field.name]?.trim()) {
@@ -110,35 +111,21 @@ const VerificationPage = () => {
         return Object.keys(newErrors).length === 0;
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         if (!validate()) return;
 
         setIsSubmitting(true);
-        setTimeout(() => {
-            // TEMPORARY TESTING BYPASS
-            let docNames = Object.entries(uploadedFiles)
-                .filter(([, files]) => files?.length > 0)
-                .map(([key]) => {
-                    const uploadConfig = config.uploads.find(u => u.name === key);
-                    return uploadConfig?.label || key;
-                });
-            if (docNames.length === 0) {
-                docNames = config.uploads.map(u => u.label);
-            }
-
-            const result = submitVerification(formData, docNames);
-            setIsSubmitting(false);
-            if (result.success) {
-                setShowSuccess(true);
-                const existing = getMyVerification();
-                setMyVerification(existing);
-            }
-        }, 1200);
+        const labelOf = (name) => config.uploads.find(u => u.name === name)?.label || name;
+        const files = Object.fromEntries(Object.entries(uploadedFiles).map(([name, chosen]) => [labelOf(name), chosen]));
+        const result = await submitVerification(formData, files);
+        setIsSubmitting(false);
+        if (result.success) setShowSuccess(true);
+        else setErrors({ submit: result.message });
     };
 
     if (showSuccess || verificationStatus === 'pending') {
-        return <VerificationStatus verification={myVerification || getMyVerification()} />;
+        return <VerificationStatus verification={getMyVerification()} />;
     }
 
     return (
@@ -315,6 +302,7 @@ const VerificationPage = () => {
                             <p className="text-sm text-gray-700 font-medium">Ready to submit?</p>
                             <p className="text-xs text-gray-500 mt-0.5">Our team will review your application within 2-6 hours</p>
                         </div>
+                        {errors.submit && <p className="mb-3 text-sm font-medium text-red-600">{errors.submit}</p>}
                         <button
                             type="submit"
                             disabled={isSubmitting}

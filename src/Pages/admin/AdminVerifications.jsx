@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ROLE_LABELS } from '../../data/verificationConfig';
@@ -14,6 +14,7 @@ const CATEGORY_TABS = [
     { key: 'all', label: 'All Requests', icon: Package },
     { key: 'travel_agency', label: 'Travel Agencies', icon: Plane },
     { key: 'individual_agent', label: 'Individual Agents', icon: UserCircle },
+    { key: 'individual_guide', label: 'Tour Guides', icon: Map },
     { key: 'hotel_provider', label: 'Hotels', icon: Hotel },
     { key: 'car_rental', label: 'Car Rentals', icon: Car },
     { key: 'trip_provider', label: 'Trip Providers', icon: Map },
@@ -112,74 +113,36 @@ const AdminVerifications = () => {
     };
 
     // ── Quick Actions ──
-    const quickApprove = useCallback((id) => {
-        setActionLoading(`approve-${id}`);
-        setTimeout(() => {
-            updateVerificationStatus(id, 'approved', '');
-            setActionLoading('');
-            setSelectedIds(prev => { const n = new Set(prev); n.delete(id); return n; });
-            showToast('Request approved successfully');
-        }, 400);
-    }, [updateVerificationStatus]);
+    const review = async (ids, busy, status, message, notes = '') => {
+        setActionLoading(busy);
+        let done = 0;
+        let problem = '';
+        for (const id of ids) {
+            const result = await updateVerificationStatus(id, status, notes);
+            if (result.success) done += 1;
+            else problem = result.message;
+        }
+        setActionLoading('');
+        setSelectedIds(prev => new Set([...prev].filter(id => !ids.includes(id))));
+        if (problem) showToast(problem, 'error');
+        else showToast(ids.length > 1 ? `${done} request(s): ${message}` : message);
+        return !problem;
+    };
 
-    const quickMarkReview = useCallback((id) => {
-        setActionLoading(`review-${id}`);
-        setTimeout(() => {
-            updateVerificationStatus(id, 'under_review', '');
-            setActionLoading('');
-            showToast('Marked as under review');
-        }, 300);
-    }, [updateVerificationStatus]);
+    const quickApprove = (id) => review([id], `approve-${id}`, 'approved', 'Approved');
+    const quickMarkReview = (id) => review([id], `review-${id}`, 'under_review', 'Marked as under review');
 
-    const handleReject = () => {
+    const handleReject = async () => {
         if (!rejectModal || !rejectionNotes.trim()) return;
-        setActionLoading(`reject-${rejectModal.id}`);
-        setTimeout(() => {
-            updateVerificationStatus(rejectModal.id, 'rejected', rejectionNotes);
-            setActionLoading('');
+        if (await review([rejectModal.id], `reject-${rejectModal.id}`, 'rejected', 'Rejected', rejectionNotes)) {
             setRejectModal(null);
             setRejectionNotes('');
-            setSelectedIds(prev => { const n = new Set(prev); n.delete(rejectModal.id); return n; });
-            showToast('Request rejected');
-        }, 400);
+        }
     };
 
     // ── Bulk Actions ──
-    const bulkApprove = () => {
-        if (selectedIds.size === 0) return;
-        setActionLoading('bulk');
-        const ids = [...selectedIds];
-        let i = 0;
-        const interval = setInterval(() => {
-            if (i >= ids.length) {
-                clearInterval(interval);
-                setActionLoading('');
-                setSelectedIds(new Set());
-                showToast(`${ids.length} request(s) approved`);
-                return;
-            }
-            updateVerificationStatus(ids[i], 'approved', '');
-            i++;
-        }, 100);
-    };
-
-    const bulkMarkReview = () => {
-        if (selectedIds.size === 0) return;
-        setActionLoading('bulk');
-        const ids = [...selectedIds];
-        let i = 0;
-        const interval = setInterval(() => {
-            if (i >= ids.length) {
-                clearInterval(interval);
-                setActionLoading('');
-                setSelectedIds(new Set());
-                showToast(`${ids.length} request(s) marked as under review`);
-                return;
-            }
-            updateVerificationStatus(ids[i], 'under_review', '');
-            i++;
-        }, 100);
-    };
+    const bulkApprove = () => review([...selectedIds], 'bulk', 'approved', 'approved');
+    const bulkMarkReview = () => review([...selectedIds], 'bulk', 'under_review', 'marked as under review');
 
     const isAllSelected = filtered.length > 0 && selectedIds.size === filtered.length;
 

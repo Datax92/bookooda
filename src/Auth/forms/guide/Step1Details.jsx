@@ -1,5 +1,6 @@
 import React from 'react';
 import Input from '../../components/Input';
+import PublicInfoFields from '../../components/PublicInfoFields';
 import LocationPicker, { PRIVATE_NOTE } from '../../../Components/LocationPicker';
 import { User, CreditCard, Tag, Globe, MapPin, History, Mail, Phone, Lock, Languages } from 'lucide-react';
 
@@ -138,6 +139,13 @@ const Step1Details = ({ data, errors, onChange }) => {
                     city={data.city}
                     note={PRIVATE_NOTE}
                     error={errors.pin}
+                />
+
+                <PublicInfoFields
+                    only={['startingPrice']}
+                    value={data.listing}
+                    onChange={(listing) => onChange({ target: { name: 'listing', value: listing } })}
+                    errors={errors.listing}
                 />
 
                 <hr className="border-slate-100" />

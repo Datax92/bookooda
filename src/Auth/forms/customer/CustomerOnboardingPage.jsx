@@ -1,23 +1,19 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 
 // Sub-components
 import Step1Account from './Step1Account';
-import Step2EmailVerification from './Step2EmailVerification';
 import Step3Interests from './Step3Interests';
 import Step4Welcome from './Step4Welcome';
 
 const STEPS = [
     { number: 1, label: 'Account', icon: '👤' },
-    { number: 2, label: 'Verify', icon: '✉️' },
     { number: 3, label: 'Interests', icon: '✨' },
     { number: 4, label: 'Welcome', icon: '🎉' },
 ];
 
 const CustomerOnboardingPage = () => {
     const { register } = useAuth();
-    const navigate = useNavigate();
     const [currentStep, setCurrentStep] = useState(1);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errors, setErrors] = useState({});
@@ -29,7 +25,6 @@ const CustomerOnboardingPage = () => {
         city: '',
         password: '',
         confirmPassword: '',
-        verificationCode: '',
         interests: {
             visaProcessing: false,
             visaFiling: false,
@@ -54,21 +49,15 @@ const CustomerOnboardingPage = () => {
     };
 
     const validateStep = (step) => {
-        // TEMPORARY TESTING BYPASS
-        setErrors({});
-        return true;
-
         const newErrors = {};
         if (step === 1) {
             if (!formData.fullName) newErrors.fullName = 'Full Name is required';
             if (!formData.email) newErrors.email = 'Email is required';
+            else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) newErrors.email = 'Invalid email format';
             if (!formData.city) newErrors.city = 'City is required';
             if (!formData.password) newErrors.password = 'Password is required';
+            else if (formData.password.length < 8) newErrors.password = 'At least 8 characters';
             if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = 'Passwords do not match';
-        } else if (step === 2) {
-            if (!formData.verificationCode || formData.verificationCode.length < 4) {
-                newErrors.verificationCode = 'Please enter a valid 6-digit code';
-            }
         } else if (step === 3) {
             const hasInterests = Object.values(formData.interests).some(v => v === true);
             if (!hasInterests) newErrors.interests = 'Please select at least one interest';
@@ -79,25 +68,23 @@ const CustomerOnboardingPage = () => {
 
     const handleNext = () => {
         if (validateStep(currentStep)) {
-            if (currentStep < 4) setCurrentStep(currentStep + 1);
+            if (currentStep < 4) setCurrentStep(currentStep === 1 ? 3 : currentStep + 1); // step 2 is kept free for the email code
         }
     };
 
     const handleBack = () => {
-        if (currentStep > 1) setCurrentStep(currentStep - 1);
+        if (currentStep > 1) setCurrentStep(currentStep === 3 ? 1 : currentStep - 1);
     };
 
     const handleSubmit = async () => {
         setIsSubmitting(true);
         const result = await register({
-            fullName: formData.fullName || 'Test Customer',
-            email: formData.email || `testcustomer_${Date.now()}@example.com`,
-            phoneNumber: formData.phoneNumber || '+92 300 1234567',
-            city: formData.city || 'Islamabad',
-            password: formData.password || 'Test@1234',
-            agreeTerms: true,
-            role: 'customer',
-            interests: formData.interests
+            fullName: formData.fullName,
+            email: formData.email,
+            phoneNumber: formData.phoneNumber,
+            city: formData.city,
+            password: formData.password,
+            role: 'customer'
         });
         setIsSubmitting(false);
         if (result.success) {
@@ -120,7 +107,7 @@ const CustomerOnboardingPage = () => {
                         {STEPS.map((s) => (
                             <div key={s.number} className={`flex items-center gap-2 ${currentStep >= s.number ? 'opacity-100' : 'opacity-40'}`}>
                                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all ${currentStep === s.number ? 'bg-blue-600 text-white ring-4 ring-blue-500/20' : currentStep > s.number ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-500'}`}>
-                                    {currentStep > s.number ? '✓' : s.number}
+                                    {currentStep > s.number ? '✓' : STEPS.indexOf(s) + 1}
                                 </div>
                                 <span className="text-xs font-bold uppercase tracking-wider text-slate-600">{s.label}</span>
                             </div>
@@ -135,8 +122,8 @@ const CustomerOnboardingPage = () => {
                     <div className="p-8 flex-1">
                         <form onSubmit={e => e.preventDefault()} noValidate>
                             {currentStep === 1 && <Step1Account data={formData} errors={errors} onChange={handleChange} />}
-                            {currentStep === 2 && <Step2EmailVerification data={formData} errors={errors} onChange={handleChange} onBack={handleBack}/>}
                             {currentStep === 3 && <Step3Interests data={formData} errors={errors} onChange={handleChange} />}
+                            {(errors.submit || errors.interests) && <p className="mt-4 text-sm font-medium text-red-600">{errors.submit || errors.interests}</p>}
                         </form>
                         {currentStep === 4 && <Step4Welcome data={formData} />}
                     </div>

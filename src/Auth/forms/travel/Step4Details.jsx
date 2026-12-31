@@ -1,5 +1,6 @@
 import React from 'react';
 import Input from '../../components/Input';
+import PublicInfoFields from '../../components/PublicInfoFields';
 import LocationPicker, { PRIVATE_NOTE } from '../../../Components/LocationPicker';
 
 const Step4Details = ({ data, errors, onChange }) => {
@@ -195,6 +196,14 @@ const Step4Details = ({ data, errors, onChange }) => {
                     note={PRIVATE_NOTE}
                     error={errors.pin}
                 />
+
+                <div className="border-t border-slate-100 pt-5">
+                    <PublicInfoFields
+                        value={data.listing}
+                        onChange={(listing) => onChange({ target: { name: 'listing', value: listing } })}
+                        errors={errors.listing}
+                    />
+                </div>
             </div>
         </div>
     );

@@ -1,4 +1,5 @@
 import React from 'react';
+import { priceText, ratingText, experienceText } from '../../utils/agentText';
 import { Link, useLocation } from 'react-router-dom';
 import { FiStar, FiCheckCircle, FiArrowRight } from 'react-icons/fi';
 import { AgentPhoto, FilesLine, PlaceLine, SampleTag, TypeBadge } from './AgentFacts';
@@ -24,12 +25,12 @@ const AgentCard = ({ agent, country, place, isHovered, isSelected, onHover, onLe
                     </div>
                     <p className="flex items-center gap-1 text-xs text-gray-500 !m-0">
                         <FiStar className="w-3 h-3 text-amber-500 fill-amber-400" />
-                        <b className="text-amber-700">{agent.rating}</b> ({agent.reviews}) · {agent.experience.toLowerCase()}
+                        <b className="text-amber-700">{ratingText(agent)}</b>{agent.experience && ` · ${experienceText(agent)}`}
                     </p>
                 </div>
                 <div className="text-right flex-shrink-0">
                     <span className="block text-[10px] text-gray-500">From</span>
-                    <span className="block text-sm font-bold text-gray-900">PKR {agent.startingPrice.toLocaleString('en-US')}</span>
+                    <span className="block text-sm font-bold text-gray-900">{priceText(agent)}</span>
                 </div>
             </div>
             <div className="space-y-2">

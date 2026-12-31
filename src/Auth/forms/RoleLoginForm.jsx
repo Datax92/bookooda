@@ -22,6 +22,7 @@ const ROLE_DASHBOARD_MAP = {
     customer: '/dashboard/user',
     agent: '/dashboard/agent',
     travel_tours: '/dashboard/agent',
+    travel_agency: '/dashboard/agent',
     individual_agent: '/dashboard/individualagent',
     individual_guide: '/dashboard/agent',
     car_rental: '/car-rental/dashboard',
@@ -44,10 +45,6 @@ const RoleLoginForm = ({ selectedRole, onToggle }) => {
     const [loginError, setLoginError] = useState('');
 
     const validate = () => {
-        // TEMPORARY TESTING BYPASS
-        setErrors({});
-        return true;
-
         const newErrors = {};
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!formData.email) {

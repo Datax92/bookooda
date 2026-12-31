@@ -235,7 +235,7 @@ const VerificationStatus = ({ verification, onResubmit }) => {
                                                 <FileText className="w-4 h-4 text-blue-600" />}
                                     </div>
                                     <div className="flex-1">
-                                        <p className="text-sm font-medium text-gray-800">{doc}</p>
+                                        <p className="text-sm font-medium text-gray-800">{doc.name}</p>
                                         <p className="text-xs text-gray-500">
                                             {status === 'approved' ? 'Verified' :
                                                 status === 'rejected' ? 'Needs re-upload' :

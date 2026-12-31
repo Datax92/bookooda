@@ -2,7 +2,7 @@
  * Real API client for booking_service backend.
  * Place at: src/api/bookingApi.js
  */
-const BASE_URL = import.meta.env.VITE_BOOKING_SERVICE_URL || 'http://localhost:8004';
+const BASE_URL = '/api';
 
 class BookingApi {
   // POST /bookings
@@ -38,7 +38,7 @@ class BookingApi {
   // address, license_number }. Unpaid -> 402 or 403, treated as null (locked).
   async getAgentContact(bookingId) {
     const res = await fetch(`${BASE_URL}/bookings/${encodeURIComponent(bookingId)}/agent-contact`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('bookooda_token') || ''}` },
+      credentials: 'same-origin',
     });
     if (res.status === 402 || res.status === 403) return null;
     if (!res.ok) throw new Error('Failed to load agent details');

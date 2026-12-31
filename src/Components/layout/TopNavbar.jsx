@@ -38,7 +38,7 @@ const TopNavbar = ({ onMenuToggle }) => {
             const reqs = getVerificationRequests();
             return reqs.filter(r => r.status === 'pending').length;
         } catch { return 0; }
-    }, [role]);
+    }, [role, getVerificationRequests]);
 
     const unreadCount = userNotifications.filter((n) => !n.read).length;
 

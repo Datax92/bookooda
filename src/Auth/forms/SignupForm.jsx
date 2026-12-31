@@ -33,13 +33,9 @@ const SignupForm = ({ selectedRole, onToggle }) => {
     const [signupError, setSignupError] = useState('');
 
     const validate = () => {
-        // TEMPORARY TESTING BYPASS
-        setErrors({});
-        return true;
-
         const newErrors = {};
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        const phoneRegex = /^[\+]?[(]?[0-9]{3}[)]?[-\s\.]?[0-9]{3}[-\s\.]?[0-9]{4,6}$/;
+        const phoneRegex = /^\+?[\d\s().-]{10,20}$/;
         const passwordRegex = /^(?=.*[A-Z])(?=.*\d).{8,}$/;
 
         if (!formData.fullName.trim()) newErrors.fullName = 'Full name is required';
@@ -76,11 +72,11 @@ const SignupForm = ({ selectedRole, onToggle }) => {
         if (validate()) {
             setIsLoading(true);
             const result = await register({
-                fullName: formData.fullName || 'Test Partner',
-                email: formData.email || `testpartner_${Date.now()}@example.com`,
-                phoneNumber: formData.phoneNumber || '+92 300 1234567',
-                city: formData.city || 'Islamabad',
-                password: formData.password || 'Test@1234',
+                fullName: formData.fullName,
+                email: formData.email,
+                phoneNumber: formData.phoneNumber,
+                city: formData.city,
+                password: formData.password,
                 agreeTerms: true,
                 role: selectedRole,
             });

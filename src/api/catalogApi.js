@@ -3,7 +3,7 @@
  * Place at: src/api/catalogApi.js
  * Backend port default: 8005
  */
-const BASE_URL = import.meta.env.VITE_CATALOG_SERVICE_URL || 'http://localhost:8005';
+const BASE_URL = '/api';
 
 async function handleResponse(res, fallbackMessage) {
   if (!res.ok) {

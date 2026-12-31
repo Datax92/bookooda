@@ -1,3 +1,4 @@
+import { priceText } from '../../utils/agentText';
 import React, { useState, useRef } from 'react';
 import { FiSearch, FiX, FiChevronUp, FiChevronDown, FiStar } from 'react-icons/fi';
 import BookNow from './BookNow';
@@ -114,7 +115,7 @@ const MobileSheet = ({
                                 <AgentPhoto agent={selectedAgent} className="w-10 h-10 text-sm" />
                                 <b className="text-base text-gray-900">{selectedAgent.name}</b>
                                 <SampleTag agent={selectedAgent} />
-                                <span className="flex items-center gap-1 text-xs font-medium text-amber-700"><FiStar className="w-3 h-3 fill-amber-400" />{selectedAgent.rating}</span>
+                                <span className="flex items-center gap-1 text-xs font-medium text-amber-700"><FiStar className="w-3 h-3 fill-amber-400" />{selectedAgent.rating || 'New'}</span>
                             </span>
                             <button onClick={onClosePopup} aria-label="Close" className="p-1 cursor-pointer">
                                 <FiX className="w-5 h-5 text-gray-500" />
@@ -122,7 +123,7 @@ const MobileSheet = ({
                         </div>
                         <div className="flex items-center justify-between">
                             <TypeBadge agent={selectedAgent} />
-                            <b className="text-sm text-gray-900">PKR {selectedAgent.startingPrice.toLocaleString('en-US')}</b>
+                            <b className="text-sm text-gray-900">{priceText(selectedAgent)}</b>
                         </div>
                         <FilesLine agent={selectedAgent} country={country} />
                         <PlaceLine agent={selectedAgent} place={place} />

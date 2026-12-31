@@ -2,7 +2,7 @@
  * Real API client for agent_service backend.
  * Place at: src/api/agentApi.js
  */
-const BASE_URL = import.meta.env.VITE_AGENT_SERVICE_URL || 'http://localhost:8003';
+const BASE_URL = '/api';
 
 class AgentApi {
   // POST /addAgent

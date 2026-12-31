@@ -27,7 +27,6 @@ const CarRentalDashboard = ({ defaultTab = 'overview' }) => {
     const fleetKey = user?.email ? `bookooda_fleet_${user.email}` : 'bookooda_fleet_guest';
     const reqKey = user?.email ? `bookooda_requests_${user.email}` : 'bookooda_requests_guest';
     const chatKey = user?.email ? `bookooda_chats_${user.email}` : 'bookooda_chats_guest';
-    const bizKey = user?.email ? `bookooda_biz_verified_${user.email}` : 'bookooda_biz_verified_guest';
 
     // State Variables
     const [cars, setCars] = useState([]);
@@ -39,7 +38,8 @@ const CarRentalDashboard = ({ defaultTab = 'overview' }) => {
     const [toasts, setToasts] = useState([]);
 
     // Verification Status (unverified, pending, rejected, approved)
-    const [verificationStatus, setVerificationStatus] = useState('unverified');
+    // Decided by the admin and kept on the server
+    const verificationStatus = { under_review: 'pending' }[user?.verificationStatus] || user?.verificationStatus || 'unverified';
 
     // Multi-Step Add Car Form State
     const [addCarStep, setAddCarStep] = useState(1);
@@ -575,17 +575,6 @@ const CarRentalDashboard = ({ defaultTab = 'overview' }) => {
             setRequests(initialRequests);
         }
 
-        // Load Verification status
-        const storedBiz = localStorage.getItem(bizKey);
-        if (storedBiz) {
-            setVerificationStatus(storedBiz);
-        } else if (user?.email === 'carrental@bookooda.com') {
-            setVerificationStatus('approved');
-            localStorage.setItem(bizKey, 'approved');
-        } else {
-            setVerificationStatus('unverified');
-        }
-
         // Load Verification profile details
         const verifyDataKey = user?.email ? `bookooda_verify_data_${user.email}` : 'bookooda_verify_data_guest';
         const storedVerifyData = localStorage.getItem(verifyDataKey);
@@ -593,37 +582,37 @@ const CarRentalDashboard = ({ defaultTab = 'overview' }) => {
             setVerifyData(JSON.parse(storedVerifyData));
         } else {
             const seedVerifyData = {
-                companyName: user?.name ? `${user.name} Rent A Car` : 'FastWheels Car Rental PVT',
+                companyName: '',
                 businessType: 'Registered company',
-                registrationNumber: 'SECP-992288',
-                ntnNumber: '1234567-8',
-                address: user?.city ? `Building 45B, Sector G-11, ${user.city}` : 'Building 45B, Sector G-11, Islamabad',
-                city: user?.city || 'Islamabad',
+                registrationNumber: '',
+                ntnNumber: '',
+                address: '',
+                city: user?.city || '',
                 province: 'Punjab',
-                website: 'https://fastwheels.com',
+                website: '',
 
-                ownerName: user?.name || 'Kamran Malik',
-                ownerCnic: '37405-1234567-1',
-                ownerEmail: user?.email || 'kamran.malik@fastwheels.com',
-                ownerPhone: user?.phone || '+92 300 9876543',
-                ownerAlternate: '+92 321 9876543',
+                ownerName: user?.name || '',
+                ownerCnic: '',
+                ownerEmail: user?.email || '',
+                ownerPhone: user?.phone || '',
+                ownerAlternate: '',
 
-                managerName: 'Ahmad Shah',
-                contactPerson: user?.name || 'Kamran Malik',
-                contactPhone: user?.phone || '+92 300 9876543',
-                contactWhatsapp: user?.phone || '+92 300 9876543',
-                ptclNumber: '051-1234567',
-                officeNumber: '+92 51 1234567',
-                officialEmail: user?.email || 'carrental@bookooda.com',
-                googleProfile: 'https://g.co/kgs/xyz123',
-                facebookLink: 'https://facebook.com/fastwheels',
-                instagramLink: 'https://instagram.com/fastwheels',
-                linkedinLink: 'https://linkedin.com/company/fastwheels',
+                managerName: '',
+                contactPerson: user?.name || '',
+                contactPhone: user?.phone || '',
+                contactWhatsapp: user?.phone || '',
+                ptclNumber: '',
+                officeNumber: '',
+                officialEmail: user?.email || '',
+                googleProfile: '',
+                facebookLink: '',
+                instagramLink: '',
+                linkedinLink: '',
 
-                accountPersonName: 'Bilal Rasheed',
-                accountPersonEmail: 'bilal.accounts@fastwheels.com',
-                accountPersonPhone: '+92 333 9876543',
-                accountPersonOffice: '051-9876543',
+                accountPersonName: '',
+                accountPersonEmail: '',
+                accountPersonPhone: '',
+                accountPersonOffice: '',
             };
             localStorage.setItem(verifyDataKey, JSON.stringify(seedVerifyData));
             setVerifyData(seedVerifyData);
@@ -668,7 +657,7 @@ const CarRentalDashboard = ({ defaultTab = 'overview' }) => {
             localStorage.setItem(chatKey, JSON.stringify(initialChats));
             setChats(initialChats);
         }
-    }, [user, fleetKey, reqKey, chatKey, bizKey]);
+    }, [user, fleetKey, reqKey, chatKey]);
 
     // ── Simulated File Uploader with realistic progress ──
     const triggerFileSimulate = (field, fileName, isDoc = true) => {
@@ -755,25 +744,17 @@ const CarRentalDashboard = ({ defaultTab = 'overview' }) => {
         setVerifyErrors({});
     };
 
-    const submitVerifyWizard = () => {
+    const submitVerifyWizard = async () => {
         setIsLoading(true);
-        setTimeout(() => {
-            // TEMPORARY TESTING BYPASS
-            const docsList = Object.keys(uploadedDocs).map(k => uploadedDocs[k]?.name || 'business_document.pdf');
-            submitVerification(verifyData, docsList);
-            setVerificationStatus('pending');
-            localStorage.setItem(bizKey, 'pending');
-            setIsLoading(false);
-            showToast('Verification submitted successfully! Under review.', 'warning');
-            setActiveTab('overview');
-        }, 1200);
-    };
-
-    // ── Instant Admin Approval simulation for testing ──
-    const simulateInstantApproval = () => {
-        setVerificationStatus('approved');
-        localStorage.setItem(bizKey, 'approved');
-        showToast('Instant Admin Approval Simulated! You can now Add Cars.', 'success');
+        const details = Object.fromEntries(Object.entries(verifyData).map(([key, value]) => [key, Array.isArray(value) ? value.join(', ') : value]));
+        const result = await submitVerification(details, uploadedDocs);
+        setIsLoading(false);
+        if (!result.success) {
+            showToast(result.message, 'error');
+            return;
+        }
+        showToast('Your details are with our team for review.', 'warning');
+        setActiveTab('overview');
     };
 
     // ── Add Car Form Steps ──
@@ -1879,16 +1860,6 @@ const CarRentalDashboard = ({ defaultTab = 'overview' }) => {
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0">
-                    {/* Simulated Instant Admin Approval toggle */}
-                    {verificationStatus !== 'approved' && (
-                        <button
-                            onClick={simulateInstantApproval}
-                            className="px-4 py-2 border-2 border-dashed border-indigo-500 hover:bg-indigo-50 text-indigo-700 text-xs font-extrabold rounded-xl transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
-                        >
-                            <Sparkles className="w-4 h-4" /> Simulate Instant Admin Approval
-                        </button>
-                    )}
-
                     {activeTab !== 'add-car' && (
                         <button
                             onClick={() => setActiveTab('add-car')}
@@ -2006,12 +1977,6 @@ const CarRentalDashboard = ({ defaultTab = 'overview' }) => {
                                         </div>
                                     </div>
                                 </div>
-                                <button
-                                    onClick={simulateInstantApproval}
-                                    className="px-4 py-2 bg-slate-950 hover:bg-slate-900 text-white text-[10px] font-black rounded-xl shadow-md transition-all shrink-0 cursor-pointer self-start md:self-center select-none active:scale-95"
-                                >
-                                    Approve Now (Testing)
-                                </button>
                             </div>
                         )}
 
@@ -4093,12 +4058,10 @@ const CarRentalDashboard = ({ defaultTab = 'overview' }) => {
                             {verificationStatus === 'rejected' && (
                                 <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-xl space-y-2">
                                     <h4 className="text-xs font-bold flex items-center gap-1.5"><AlertTriangle className="w-4 h-4 text-red-600" /> Verification Profile Rejected by Admin</h4>
-                                    <p className="text-xs text-red-700/80">Owner identity CNIC Front copy or NTN filings tax logs were reported illegible. Please redo the registration wizard below.</p>
+                                    <p className="text-xs text-red-700/80">{user?.verification?.adminNotes} Please correct your details below.</p>
                                     <button
                                         onClick={() => {
-                                            setVerificationStatus('unverified');
                                             setVerifyStep(1);
-                                            localStorage.setItem(bizKey, 'unverified');
                                         }}
                                         className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition-all"
                                     >

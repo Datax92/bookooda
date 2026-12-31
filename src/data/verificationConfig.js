@@ -140,6 +140,7 @@ export const ROLES_REQUIRING_VERIFICATION = [
 export const ROLE_LABELS = {
     travel_agency: 'Travel Agency',
     individual_agent: 'Individual Agent',
+    individual_guide: 'Tour Guide',
     car_rental: 'Car Rental Provider',
     trip_provider: 'Trip Provider',
     umrah_provider: 'Umrah Service Provider',

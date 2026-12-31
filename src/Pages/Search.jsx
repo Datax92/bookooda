@@ -4,7 +4,7 @@ import { Helmet } from 'react-helmet-async';
 import SearchPanel from '../Components/Search/SearchPanel';
 import MapView from '../Components/Search/MapView';
 import MobileSheet from '../Components/Search/MobileSheet';
-import { publicAgents as allAgents } from '../data/publicAgents';
+import { usePublicAgents } from '../utils/usePublicAgents';
 import { searchAgents } from '../utils/agentSearch';
 import { filesFor } from '../utils/agentFiles';
 import { roadKm } from '../utils/distance';
@@ -15,6 +15,7 @@ import CompareAgents from '../Components/Search/CompareAgents';
 import 'leaflet/dist/leaflet.css';
 
 const Search = () => {
+    const { agents: allAgents } = usePublicAgents();
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedAgent, setSelectedAgent] = useState(null);
     const [hoveredAgent, setHoveredAgent] = useState(null);
@@ -31,7 +32,7 @@ const Search = () => {
         const wanted = Object.fromEntries(['country', 'visa', 'city', 'rating', 'budget'].map(k => [k, params.get(k) || '']));
         const result = searchAgents(allAgents, wanted);
         return result.title ? result : null;
-    }, [params]);
+    }, [allAgents, params]);
     const clearTrip = useCallback(() => {
         setSelectedAgent(null);
         setParams({});
@@ -80,16 +81,17 @@ const Search = () => {
 
             return true;
         });
-    }, [searchQuery, filters, trip, type]);
+    }, [allAgents, searchQuery, filters, trip, type]);
 
     const sortedAgents = useMemo(() => {
         const orders = {
             near: (a, b) => roadKm(a.coordinates, place) - roadKm(b.coordinates, place),
             files: (a, b) => filesFor(b, country) - filesFor(a, country) || b.completed - a.completed,
             rating: (a, b) => b.rating - a.rating || b.reviews - a.reviews,
-            price: (a, b) => a.startingPrice - b.startingPrice,
+            price: (a, b) => (a.startingPrice || Infinity) - (b.startingPrice || Infinity),
         };
-        return [...filteredAgents].sort(orders[sort]);
+        // Real agents come before samples, except when sorting by distance
+        return [...filteredAgents].sort((a, b) => (sort === 'near' ? 0 : a.sample - b.sample) || orders[sort](a, b));
     }, [filteredAgents, sort, place, country]);
 
     const listProps = {

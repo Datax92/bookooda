@@ -2,13 +2,12 @@ import React, { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { FiCheckCircle, FiLock, FiMapPin, FiStar } from 'react-icons/fi';
-import { findPublicAgent } from '../data/publicAgents';
+import { findAgent, usePublicAgents } from '../utils/usePublicAgents';
+import { ratingText } from '../utils/agentText';
 
 const field = 'w-full mt-1 px-3 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500';
 
-const BookAgent = () => {
-    const { agentId } = useParams();
-    const agent = findPublicAgent(agentId);
+const BookingForm = ({ agent }) => {
     const [params] = useSearchParams();
     const [form, setForm] = useState({ service: agent?.services[0] || '', travellers: /^\d+$/.test(params.get('travelers')) ? params.get('travelers') : 1, date: params.get('date') || '' });
     const set = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
@@ -23,7 +22,8 @@ const BookAgent = () => {
     }
 
     const travellers = Math.max(1, Math.min(20, Number(form.travellers) || 1));
-    const total = agent.startingPrice * travellers;
+    const total = agent.startingPrice * travellers; // 0 when the agent has not set a price
+    const totalText = total ? `PKR ${total.toLocaleString()}` : 'Ask for price';
     const today = new Date().toLocaleDateString('en-CA');
 
     return (
@@ -47,7 +47,7 @@ const BookAgent = () => {
                         </p>
                         <p className="flex items-center gap-3 text-sm text-gray-500">
                             <span className="flex items-center gap-1"><FiMapPin className="w-3.5 h-3.5" />{agent.city}</span>
-                            <span className="flex items-center gap-1 text-amber-700"><FiStar className="w-3.5 h-3.5" />{agent.rating} ({agent.reviews})</span>
+                            <span className="flex items-center gap-1 text-amber-700"><FiStar className="w-3.5 h-3.5" />{ratingText(agent)}</span>
                         </p>
                     </div>
                 </section>
@@ -68,7 +68,7 @@ const BookAgent = () => {
                     </div>
                     <div className="flex items-baseline justify-between border-t border-gray-100 pt-4">
                         <span className="text-gray-600">Starting total</span>
-                        <span className="text-xl font-bold text-gray-900">PKR {total.toLocaleString()}</span>
+                        <span className="text-xl font-bold text-gray-900">{totalText}</span>
                     </div>
                 </section>
 
@@ -79,7 +79,7 @@ const BookAgent = () => {
 
                 {/* No payment gateway is connected yet, so no money can be taken here. */}
                 <button type="button" disabled className="w-full py-3.5 rounded-xl bg-gray-300 text-gray-700 font-bold cursor-not-allowed">
-                    Pay PKR {total.toLocaleString()}
+                    {total ? `Pay ${totalText}` : 'Pay'}
                 </button>
                 <p className="text-center text-sm text-gray-600">
                     Online payment is not open yet, so you cannot be charged.{agent.sample && ' This is a sample listing.'}
@@ -88,6 +88,14 @@ const BookAgent = () => {
             </div>
         </div>
     );
+};
+
+const BookAgent = () => {
+    const { agentId } = useParams();
+    const { agents, loading } = usePublicAgents();
+    const agent = findAgent(agents, agentId);
+    if (!agent && loading) return <p className="min-h-[70vh] pt-36 px-4 text-center text-gray-500">Loading...</p>;
+    return <BookingForm agent={agent} />;
 };
 
 export default BookAgent;

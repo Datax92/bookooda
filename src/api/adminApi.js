@@ -10,7 +10,7 @@
  *   GET  /admin/metrics/latest           ?metric_period (required)                           -> MetricSnapshotRead
  *   GET  /admin/metrics/{snapshot_id}                                                        -> MetricSnapshotRead
  */
-const BASE_URL = import.meta.env.VITE_ADMIN_SERVICE_URL || 'http://localhost:8011';
+const BASE_URL = '/api';
 
 async function handle(res) {
   if (!res.ok) {

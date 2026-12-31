@@ -2,20 +2,12 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import Footer from '../../../Components/Footer';
-import { FiArrowLeft, FiArrowRight, FiCheck, FiAlertCircle } from 'react-icons/fi';
+import { FiArrowLeft, FiArrowRight, FiAlertCircle } from 'react-icons/fi';
 
 // Steps
 import { PIN_REQUIRED } from '../../../Components/LocationPicker';
 import { scrollToFirstError } from '../../../utils/formChecks';
 import Step1Account from './Step1Account';
-import OtpVerification from './OtpVerification';
-
-const TOTAL_STEPS = 2;
-
-const STEPS = [
-    { number: 1, label: 'Account' },
-    { number: 2, label: 'Verify' },
-];
 
 const INITIAL_ACCOUNT = {
     name: '',
@@ -30,7 +22,6 @@ const INITIAL_ACCOUNT = {
 const CarRentalOnboardingPage = () => {
     const { register } = useAuth();
     const navigate = useNavigate();
-    const [currentStep, setCurrentStep] = useState(1);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errors, setErrors] = useState({});
 
@@ -69,67 +60,19 @@ const CarRentalOnboardingPage = () => {
         return Object.keys(newErrors).length === 0;
     };
 
-    const handleNext = () => {
-        if (!validateStep(currentStep)) return;
-        
-        if (currentStep === 2) {
-            handleOtpVerify();
+    const handleSubmit = async () => {
+        if (!validateStep(1)) return;
+        const { name, email, phone, city, pin, password } = formData.account;
+        setIsSubmitting(true);
+        const result = await register({ fullName: name, email, phoneNumber: phone, city, pin, password, role: 'car_rental' });
+        setIsSubmitting(false);
+        if (!result.success) {
+            setErrors({ submit: result.message });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
             return;
         }
-
-        setCurrentStep(2);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    // OTP verification transitions to dashboard registration
-    const handleOtpVerify = () => {
-        setIsSubmitting(true);
-        setTimeout(async () => {
-            try {
-                const payload = {
-                    fullName:    formData.account.name,
-                    email:       formData.account.email,
-                    phoneNumber: formData.account.phone,
-                    city:        formData.account.city,
-                    latitude:    formData.account.pin?.lat,
-                    longitude:   formData.account.pin?.lng,
-                    password:    formData.account.password,
-                    role:        'car_rental',
-                };
-                const result = await register(payload);
-                if (!result.success) {
-                    setErrors({ submit: result.message || 'Registration failed.' });
-                    setIsSubmitting(false);
-                    return;
-                }
-                
-                // Initialize company status as false in localStorage for this specific user
-                localStorage.setItem(`bookooda_company_registered_${payload.email}`, 'false');
-                
-                // Route to B2B agent dashboard
-                navigate('/car-rental/dashboard');
-            } catch {
-                setErrors({ submit: 'Something went wrong. Please try again.' });
-            } finally {
-                setIsSubmitting(false);
-            }
-        }, 800);
-    };
-
-    const renderStep = () => {
-        switch (currentStep) {
-            case 1: return <Step1Account data={formData} errors={errors} onChange={handleNestedChange} />;
-            case 2: return (
-                <OtpVerification
-                    email={formData.account.email}
-                    phone={formData.account.phone}
-                    onVerify={handleOtpVerify}
-                    onBack={() => { setCurrentStep(1); setErrors({}); }}
-                    isSubmitting={isSubmitting}
-                />
-            );
-            default: return null;
-        }
+        localStorage.setItem(`bookooda_company_registered_${email}`, 'false');
+        navigate('/car-rental/dashboard');
     };
 
     return (
@@ -166,40 +109,6 @@ const CarRentalOnboardingPage = () => {
             {/* ── Main Content Area ── */}
             <div className="flex-1 w-full max-w-xl mx-auto px-5 py-10 flex flex-col items-center">
                 
-                {/* ── Centered Numbered Step Circles (Above the form) ── */}
-                <div className="flex items-center justify-center mb-10 w-full">
-                    {STEPS.map((step, index) => {
-                        const isActive    = currentStep === step.number;
-                        const isCompleted = currentStep > step.number;
-                        const isLast      = index === STEPS.length - 1;
-                        return (
-                            <React.Fragment key={step.number}>
-                                <div className="flex flex-col items-center">
-                                    <div
-                                        className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold transition-all duration-300
-                                            ${isCompleted
-                                                ? 'bg-blue-600 text-white'
-                                                : isActive
-                                                    ? 'bg-blue-600 text-white ring-4 ring-blue-100 shadow-md'
-                                                    : 'bg-slate-100 text-slate-400 border border-slate-200'
-                                            }`}
-                                    >
-                                        {isCompleted
-                                            ? <FiCheck className="w-4 h-4" />
-                                            : step.number}
-                                    </div>
-                                </div>
-                                {!isLast && (
-                                    <div
-                                        className={`w-16 h-[2px] mx-2 transition-all duration-500
-                                            ${isCompleted ? 'bg-blue-600' : 'bg-slate-200'}`}
-                                    />
-                                )}
-                            </React.Fragment>
-                        );
-                    })}
-                </div>
-
                 {/* ── Form Card ── */}
                 <div className="w-full">
                     {/* Submit error */}
@@ -212,22 +121,20 @@ const CarRentalOnboardingPage = () => {
 
                     {/* Step content */}
                     <div className="w-full">
-                        {renderStep()}
+                        <Step1Account data={formData} errors={errors} onChange={handleNestedChange} />
                     </div>
 
-                    {/* ── Navigation Buttons (hidden on OTP step) ── */}
-                    {currentStep !== 2 && (
+                    
                         <div className="mt-8 flex items-center justify-end w-full">
                             <button
-                                onClick={handleNext}
+                                onClick={handleSubmit}
                                 disabled={isSubmitting}
                                 className="flex items-center gap-2 px-7 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold transition-all shadow-sm shadow-blue-200 disabled:opacity-60"
                             >
-                                {isSubmitting ? 'Processing...' : 'Continue'}
+                                {isSubmitting ? 'Please wait...' : 'Create account'}
                                 <FiArrowRight className="w-4 h-4" />
                             </button>
                         </div>
-                    )}
                 </div>
             </div>
 

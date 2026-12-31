@@ -5,6 +5,7 @@ import ProfileLink from './ProfileLink';
 import { AgentPhoto } from './AgentFacts';
 import { filesFor, shortCountry } from '../../utils/agentFiles';
 import { roadKm } from '../../utils/distance';
+import { priceText, ratingText, experienceText } from '../../utils/agentText';
 
 // "45 min" or "2 hours" in minutes, to find the quickest
 const minutes = (text) => parseFloat(text) * (/hour/.test(text) ? 60 : 1);
@@ -26,13 +27,13 @@ const CompareAgents = ({ agents, country, place, onClear }) => {
         ['Type', (a) => (a.type === 'agency' ? 'Travel agency' : 'Individual')],
         ['Area', (a) => a.area || a.city],
         place && ['Distance', (a) => `${roadKm(a.coordinates, place)} km`, (a) => roadKm(a.coordinates, place), false],
-        ['Rating', (a) => `★ ${a.rating} (${a.reviews})`, (a) => a.rating, true],
+        ['Rating', (a) => `★ ${ratingText(a)}`, (a) => a.rating || 0, true],
         country && [`${shortCountry(country)} files`, (a) => filesFor(a, country), (a) => filesFor(a, country), true],
         ['All work', (a) => a.completed.toLocaleString('en-US'), (a) => a.completed, true],
-        ['Experience', (a) => a.experience.toLowerCase(), (a) => parseInt(a.experience, 10), true],
-        ['Usual reply', (a) => a.replyTime, (a) => minutes(a.replyTime), false],
-        ['On time', (a) => `${a.onTime}%`, (a) => a.onTime, true],
-        ['Price from', (a) => `PKR ${a.startingPrice.toLocaleString('en-US')}`, (a) => a.startingPrice, false],
+        ['Experience', (a) => experienceText(a) || '-', (a) => parseInt(a.experience, 10) || 0, true],
+        ['Usual reply', (a) => a.replyTime || 'New', (a) => (a.replyTime ? minutes(a.replyTime) : Infinity), false],
+        ['On time', (a) => (a.onTime ? `${a.onTime}%` : 'New'), (a) => a.onTime || 0, true],
+        ['Price from', (a) => priceText(a), (a) => a.startingPrice || Infinity, false],
     ].filter(Boolean);
 
     return (

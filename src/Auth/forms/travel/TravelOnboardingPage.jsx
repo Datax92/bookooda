@@ -9,6 +9,8 @@ import Step1AccountDetails from './Step1AccountDetails';
 import Step4Details from './Step4Details';
 import { scrollToFirstError } from '../../../utils/formChecks';
 import Step6Services from './Step6Services';
+import { serviceDetails, serviceFiles } from './serviceData';
+import { EMPTY_LISTING, listingErrors } from '../../../data/publicInfo';
 import Step5Documents from './Step5Documents';
 import StepSocialLinks from './StepSocialLinks';
 import Step8VerificationPending from './Step9VerificationPending';
@@ -37,6 +39,7 @@ const TravelOnboardingPage = () => {
         businessCategory: 'travel_tours',
         operatorType: 'agency', 
         pin: null, // { lat, lng } of the office
+        listing: EMPTY_LISTING,
         agencyDetails: {
             agencyName: '',
             registrationNumber: '',
@@ -151,6 +154,8 @@ const TravelOnboardingPage = () => {
             if (!formData.agencyDetails.country) newErrors.agencyDetails = { ...newErrors.agencyDetails, country: 'Required' };
             if (!formData.agencyDetails.address) newErrors.agencyDetails = { ...newErrors.agencyDetails, address: 'Required' };
             if (!formData.pin) newErrors.pin = PIN_REQUIRED;
+            const listingErrs = listingErrors(formData.listing);
+            if (Object.keys(listingErrs).length) newErrors.listing = listingErrs;
         } else if (step === 3) { // Services
             if (formData.services.length === 0) {
                 newErrors.services = 'Select at least one service';
@@ -193,50 +198,35 @@ const TravelOnboardingPage = () => {
     const handleSubmit = async () => {
         setIsSubmitting(true);
         try {
-            const finalAgencyDetails = {
-                agencyName: formData.agencyDetails?.agencyName,
-                registrationNumber: formData.agencyDetails?.registrationNumber,
-                ntnNumber: formData.agencyDetails?.ntnNumber,
-                address: formData.agencyDetails?.address,
-                city: formData.agencyDetails?.city,
-                country: formData.agencyDetails?.country,
-                phone: formData.agencyDetails?.phone,
-                website: formData.agencyDetails?.website,
-                latitude: formData.pin?.lat,
-                longitude: formData.pin?.lng
-            };
-            const finalDocuments = {
-                registrationCertificate: formData.documents?.registrationCertificate,
-                ntnCertificate: formData.documents?.ntnCertificate,
-                ownerId: formData.documents?.ownerId
-            };
-            const finalServices = formData.services;
-
-            const payload = {
-                account: {
-                    name: formData.fullName,
-                    email: formData.email,
-                    password: formData.password
-                },
-                operatorType: formData.operatorType,
-                agencyDetails: finalAgencyDetails,
-                documents: finalDocuments,
-                services: finalServices,
-                socialLinks: formData.socialLinks
-            };
-            
-            // Send data to AuthContext
-            const authPayload = {
+            const agency = formData.agencyDetails;
+            const documents = formData.documents;
+            const result = await register({
                 fullName: formData.fullName,
                 email: formData.email,
                 password: formData.password,
                 role: 'travel_tours',
-                phoneNumber: finalAgencyDetails.phone,
-                city: finalAgencyDetails.city,
-                applicationData: payload
-            };
-
-            const result = await register(authPayload);
+                phoneNumber: agency.phone,
+                city: agency.city,
+                pin: formData.pin,
+                listing: formData.listing,
+                details: {
+                    'Agency name': agency.agencyName,
+                    'Registration number': agency.registrationNumber,
+                    'NTN number': agency.ntnNumber,
+                    'Office address': agency.address,
+                    Country: agency.country,
+                    Website: agency.website,
+                    ...serviceDetails(formData),
+                    ...formData.socialLinks,
+                },
+                files: {
+                    'Registration certificate': documents.registrationCertificate,
+                    'NTN certificate': documents.ntnCertificate,
+                    'Owner CNIC or passport': documents.ownerId,
+                    'Office address proof': documents.addressProof,
+                    ...serviceFiles(formData),
+                },
+            });
 
             if (result.success) {
                 setCurrentStep(6);

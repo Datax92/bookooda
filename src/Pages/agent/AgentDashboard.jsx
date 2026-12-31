@@ -481,37 +481,18 @@ const AgentDashboard = () => {
         setWizardErrors({});
     };
 
-    const handleWizardSubmit = () => {
+    const handleWizardSubmit = async () => {
         if (!validateWizardStep(3)) return;
-
         setSubmittingWizard(true);
-        setTimeout(() => {
-            // TEMPORARY TESTING BYPASS
-            const documents = [
-                uploadedFiles.cnicFront?.name || 'cnic_front.jpg',
-                uploadedFiles.cnicBack?.name || 'cnic_back.jpg',
-                uploadedFiles.experienceProof?.name || 'experience_proof.pdf'
-            ];
-            if (uploadedFiles.guideLicense) {
-                documents.push(uploadedFiles.guideLicense?.name || 'guide_license.pdf');
-            }
-
-            const res = submitVerification({
-                ...wizardData,
-                cnicNumber: wizardData.cnicNumber,
-                age: wizardData.age,
-                city: wizardData.city,
-                experience: wizardData.experience,
-                languages: wizardData.languages,
-            }, documents);
-
-            setSubmittingWizard(false);
-            if (res?.success) {
-                window.location.reload();
-            } else {
-                setWizardErrors({ submit: 'Failed to submit verification details.' });
-            }
-        }, 1500);
+        const details = Object.fromEntries(Object.entries(wizardData).map(([key, value]) => [key, Array.isArray(value) ? value.join(', ') : value]));
+        const res = await submitVerification(details, {
+            'CNIC front': uploadedFiles.cnicFront,
+            'CNIC back': uploadedFiles.cnicBack,
+            'Experience proof': uploadedFiles.experienceProof,
+            'Guide licence': uploadedFiles.guideLicense,
+        });
+        setSubmittingWizard(false);
+        if (!res.success) setWizardErrors({ submit: res.message });
     };
 
     // ── Field Toggles ──

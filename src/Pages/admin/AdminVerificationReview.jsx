@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ROLE_LABELS, VERIFICATION_CONFIGS } from '../../data/verificationConfig';
@@ -11,19 +11,11 @@ const AdminVerificationReview = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const { getVerificationRequests, updateVerificationStatus } = useAuth();
-    const [request, setRequest] = useState(null);
+    const request = getVerificationRequests().find(r => r.id === id);
+    const [problem, setProblem] = useState('');
     const [rejectionNotes, setRejectionNotes] = useState('');
     const [showRejectModal, setShowRejectModal] = useState(false);
     const [actionLoading, setActionLoading] = useState('');
-
-    useEffect(() => {
-        const requests = getVerificationRequests();
-        const found = requests.find(r => r.id === id);
-        if (found) {
-            setRequest(found);
-            setRejectionNotes(found.adminNotes || '');
-        }
-    }, [id]);
 
     if (!request) {
         return (
@@ -41,33 +33,17 @@ const AdminVerificationReview = () => {
 
     const config = VERIFICATION_CONFIGS[request.role];
 
-    const handleApprove = () => {
-        setActionLoading('approve');
-        setTimeout(() => {
-            updateVerificationStatus(request.id, 'approved', '');
-            setRequest(prev => ({ ...prev, status: 'approved', adminNotes: '' }));
-            setActionLoading('');
-        }, 800);
+    const review = async (busy, status, notes = '') => {
+        setActionLoading(busy);
+        const result = await updateVerificationStatus(request.id, status, notes);
+        setActionLoading('');
+        setProblem(result.success ? '' : result.message);
+        return result.success;
     };
-
-    const handleReject = () => {
-        if (!rejectionNotes.trim()) return;
-        setActionLoading('reject');
-        setTimeout(() => {
-            updateVerificationStatus(request.id, 'rejected', rejectionNotes);
-            setRequest(prev => ({ ...prev, status: 'rejected', adminNotes: rejectionNotes }));
-            setShowRejectModal(false);
-            setActionLoading('');
-        }, 800);
-    };
-
-    const handleMarkUnderReview = () => {
-        setActionLoading('review');
-        setTimeout(() => {
-            updateVerificationStatus(request.id, 'under_review', '');
-            setRequest(prev => ({ ...prev, status: 'under_review' }));
-            setActionLoading('');
-        }, 500);
+    const handleApprove = () => review('approve', 'approved');
+    const handleMarkUnderReview = () => review('review', 'under_review');
+    const handleReject = async () => {
+        if (rejectionNotes.trim() && await review('reject', 'rejected', rejectionNotes)) setShowRejectModal(false);
     };
 
     const statusBadge = (status) => {
@@ -99,6 +75,8 @@ const AdminVerificationReview = () => {
                 </div>
                 {statusBadge(request.status)}
             </div>
+
+            {problem && <p className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">{problem}</p>}
 
             {/* Applicant Info */}
             <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
@@ -175,6 +153,26 @@ const AdminVerificationReview = () => {
                 </div>
             )}
 
+            {/* Location and public profile */}
+            {(request.location || request.listing?.services?.length > 0) && (
+                <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-2 text-sm text-gray-700">
+                    <h3 className="font-semibold text-gray-900 flex items-center gap-2"><MapPin className="w-5 h-5 text-blue-500" /> Location and public profile</h3>
+                    {request.location && (
+                        <p>
+                            <a href={`https://www.google.com/maps/search/?api=1&query=${request.location.lat},${request.location.lng}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-700 underline">Open the exact place on the map</a>
+                            {' '}(only you can see this)
+                        </p>
+                    )}
+                    {request.listing?.services?.length > 0 && (
+                        <>
+                            <p><b>Services:</b> {request.listing.services.join(', ')}</p>
+                            <p><b>Languages:</b> {request.listing.languages.join(', ')}</p>
+                            <p><b>Price from:</b> PKR {request.listing.startingPrice?.toLocaleString('en-US')} · <b>Experience:</b> {request.listing.years} years</p>
+                        </>
+                    )}
+                </div>
+            )}
+
             {/* Uploaded Documents */}
             {request.documents?.length > 0 && (
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
@@ -183,16 +181,16 @@ const AdminVerificationReview = () => {
                         Uploaded Documents
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                        {request.documents.map((doc, i) => (
-                            <div key={i} className="flex items-center gap-3 p-3 bg-blue-50 rounded-xl border border-blue-100">
+                        {request.documents.map((doc) => (
+                            <a key={doc.id} href={`/api/documents/${doc.id}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-3 bg-blue-50 rounded-xl border border-blue-100">
                                 <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center shrink-0">
                                     <FileText className="w-5 h-5 text-blue-600" />
                                 </div>
                                 <div>
-                                    <p className="text-sm font-medium text-gray-900">{doc}</p>
-                                    <p className="text-xs text-gray-500">Uploaded</p>
+                                    <p className="text-sm font-medium text-gray-900">{doc.name}</p>
+                                    <p className="text-xs text-blue-700">Open</p>
                                 </div>
-                            </div>
+                            </a>
                         ))}
                     </div>
                 </div>

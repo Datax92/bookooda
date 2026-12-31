@@ -4,7 +4,8 @@ import { Helmet } from 'react-helmet-async';
 import { FiArrowLeft, FiCheck, FiCheckCircle, FiLock, FiStar } from 'react-icons/fi';
 import BookNow from '../Components/Search/BookNow';
 import { AgentPhoto, SampleTag, TypeBadge } from '../Components/Search/AgentFacts';
-import { findPublicAgent } from '../data/publicAgents';
+import { findAgent, usePublicAgents } from '../utils/usePublicAgents';
+import { experienceText, priceText } from '../utils/agentText';
 import { filesFor, shortCountry } from '../utils/agentFiles';
 import { kmText, roadKm } from '../utils/distance';
 import { useMyPlace } from '../utils/useMyPlace';
@@ -22,9 +23,11 @@ const AgentPublicProfile = () => {
     const { agentId } = useParams();
     const [params] = useSearchParams();
     const [place] = useMyPlace();
-    const agent = findPublicAgent(agentId);
+    const { agents, loading } = usePublicAgents();
+    const agent = findAgent(agents, agentId);
     const back = `/search${params.toString() ? `?${params}` : ''}`;
 
+    if (!agent && loading) return <p className="min-h-[70vh] pt-36 px-4 text-center text-gray-500">Loading...</p>;
     if (!agent) {
         return (
             <div className="min-h-[70vh] pt-36 px-4 text-center">
@@ -37,7 +40,7 @@ const AgentPublicProfile = () => {
     const country = params.get('country') || '';
     const files = Object.entries(agent.files).sort((a, b) => b[1] - a[1]);
     const agency = agent.type === 'agency';
-    const price = `PKR ${agent.startingPrice.toLocaleString('en-US')}`;
+    const price = priceText(agent);
 
     return (
         <div className="min-h-screen bg-gray-50 pt-24 md:pt-32 px-4">
@@ -54,7 +57,7 @@ const AgentPublicProfile = () => {
                         <AgentPhoto agent={agent} className="w-24 h-24 text-2xl" />
                         <div>
                             <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900">{agent.name}{agent.verified && <FiCheckCircle className="w-5 h-5 text-blue-500" />}<SampleTag agent={agent} /></h1>
-                            <p className="flex items-center gap-1 text-sm text-gray-600 my-1"><FiStar className="text-amber-500 fill-amber-400" /><b className="text-amber-700">{agent.rating}</b> ({agent.reviews} reviews)</p>
+                            <p className="flex items-center gap-1 text-sm text-gray-600 my-1"><FiStar className="text-amber-500 fill-amber-400" />{agent.rating ? <><b className="text-amber-700">{agent.rating}</b> ({agent.reviews} reviews)</> : 'New on Bookooda'}</p>
                             <TypeBadge agent={agent} long />
                         </div>
                     </div>
@@ -62,7 +65,7 @@ const AgentPublicProfile = () => {
 
                 <Card>
                     <dl className="grid grid-cols-3 text-center divide-x divide-gray-100">
-                        {[['Experience', agent.experience.toLowerCase()], ['Usual reply', agent.replyTime], ['On time', `${agent.onTime}%`]].map(([k, v]) => (
+                        {[['Experience', experienceText(agent) || '-'], ['Usual reply', agent.replyTime || 'New'], ['On time', agent.onTime ? `${agent.onTime}%` : 'New']].map(([k, v]) => (
                             <div key={k} className="flex flex-col-reverse"><dt className="text-xs text-gray-500">{k}</dt><dd className="font-bold text-gray-900">{v}</dd></div>
                         ))}
                     </dl>
@@ -90,13 +93,13 @@ const AgentPublicProfile = () => {
                             : <p className="text-sm my-1"><Link to={back} className="font-semibold text-blue-700">Choose your area</Link> to see the distance.</p>}
                         <p className="text-sm text-gray-600">{place && `Measured from ${place.label === "My location" ? "your location" : place.label}. `}Distances are approximate. The exact address opens after payment.</p>
                     </Card>
-                    <Card title={`Price from ${price}`}>
+                    <Card title={agent.startingPrice ? `Price from ${price}` : price}>
                         <ul>{agent.included.map((x) => <Tick key={x}>{x}</Tick>)}</ul>
                         {agent.notIncluded && <p className="text-sm text-orange-800 mt-1.5">{agent.notIncluded}</p>}
-                        <p className="text-sm text-gray-600 mt-1.5">Usually ready in {agent.readyDays} working {agent.readyDays === 1 ? 'day' : 'days'}</p>
+                        {agent.readyDays && <p className="text-sm text-gray-600 mt-1.5">Usually ready in {agent.readyDays} working {agent.readyDays === 1 ? 'day' : 'days'}</p>}
                     </Card>
                     <Card title="Checked by Bookooda">
-                        <ul>{(agency ? ['CNIC', 'Phone number', 'Travel licence', 'Office visited'] : ['CNIC', 'Phone number', 'Home address']).map((x) => <Tick key={x}>{x}</Tick>)}</ul>
+                        <ul>{(!agent.sample ? ['Application reviewed'] : agency ? ['CNIC', 'Phone number', 'Travel licence', 'Office visited'] : ['CNIC', 'Phone number', 'Home address']).map((x) => <Tick key={x}>{x}</Tick>)}</ul>
                         {!agency && <p className="text-sm text-orange-800 mt-1.5">Individual agent, no travel licence</p>}
                         <p className="text-sm text-gray-600 mt-1.5">Languages: {agent.languages}</p>
                     </Card>

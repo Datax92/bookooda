@@ -10,7 +10,7 @@
  *   PATCH /notifications/{id}                { is_read?, title?, body? }                   -> NotificationRead
  *   POST /notifications/{id}/read                                                          -> NotificationRead
  */
-const BASE_URL = import.meta.env.VITE_NOTIFICATION_SERVICE_URL || 'http://localhost:8008';
+const BASE_URL = '/api';
 
 async function handle(res) {
   if (!res.ok) {

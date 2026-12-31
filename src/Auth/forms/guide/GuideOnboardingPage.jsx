@@ -1,19 +1,18 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
-import { User, Mail, ShieldCheck, Camera, Globe, CheckCircle2 } from 'lucide-react';
+import { User, ShieldCheck, Camera, Globe, CheckCircle2 } from 'lucide-react';
 
 // Sub-components
 import Step1Details from './Step1Details';
 import { GUIDE_FIELDS, missingFields, scrollToFirstError } from '../../../utils/formChecks';
+import { EMPTY_LISTING } from '../../../data/publicInfo';
 import { PIN_REQUIRED } from '../../../Components/LocationPicker';
-import Step2EmailVerify from '../customer/Step2EmailVerification';
 import Step3Experience from '../travel/forms/StepIndividualGuide';
 import Step4SocialLinks from '../travel/StepSocialLinks';
 
 const STEPS = [
     { number: 1, label: 'Profile', icon: <User className="w-4 h-4" /> },
-    { number: 2, label: 'Verify', icon: <Mail className="w-4 h-4" /> },
     { number: 3, label: 'Expertise', icon: <ShieldCheck className="w-4 h-4" /> },
     { number: 4, label: 'Social', icon: <Globe className="w-4 h-4" /> },
     { number: 5, label: 'Finish', icon: <CheckCircle2 className="w-4 h-4" /> },
@@ -38,11 +37,11 @@ const GuideOnboardingPage = () => {
         pin: null, // { lat, lng } of where they work
         experienceYears: '',
         languages: [],
+        listing: { ...EMPTY_LISTING, services: ['Tour Guide'] },
         password: '',
         confirmPassword: '',
         
         // Verification / Experience
-        verificationCode: '',
         igRegion: [],
         igDayRange: '',
         igPastPlaces: '',
@@ -83,6 +82,8 @@ const GuideOnboardingPage = () => {
             if (!formData.city) newErrors.city = 'City is required';
             if (!formData.experienceYears) newErrors.experienceYears = 'Experience required';
             if (!formData.pin) newErrors.pin = PIN_REQUIRED;
+            if (!(Number(formData.listing.startingPrice) >= 1)) newErrors.listing = { startingPrice: 'Please enter your starting price' };
+            if (formData.experienceYears && !(Number(formData.experienceYears) >= 1)) newErrors.experienceYears = 'Enter at least 1';
             if (!formData.email) newErrors.email = 'Email required';
             else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) newErrors.email = 'Invalid email format';
             if (!formData.phoneNumber) newErrors.phoneNumber = 'Phone required';
@@ -90,10 +91,6 @@ const GuideOnboardingPage = () => {
             if (!formData.password) newErrors.password = 'Password required';
             else if (!/^(?=.*[A-Z])(?=.*\d).{8,}$/.test(formData.password)) newErrors.password = 'Requires 8+ characters, 1 uppercase, 1 number';
             if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = 'Passwords do not match';
-        } else if (step === 2) {
-            if (!formData.verificationCode || formData.verificationCode.length < 6) {
-                newErrors.verificationCode = 'Enter the 6-digit code';
-            }
         } else if (step === 3) {
             Object.assign(newErrors, missingFields(formData, GUIDE_FIELDS));
         }
@@ -104,35 +101,44 @@ const GuideOnboardingPage = () => {
 
     const handleNext = () => {
         if (validateStep(currentStep)) {
-            setCurrentStep(currentStep + 1);
+            setCurrentStep(currentStep === 1 ? 3 : currentStep + 1); // step 2 is kept free for the email code
         }
     };
 
     const handleBack = () => {
-        if (currentStep > 1) setCurrentStep(currentStep - 1);
+        if (currentStep > 1) setCurrentStep(currentStep === 3 ? 1 : currentStep - 1);
     };
 
     const handleSubmit = async () => {
         setIsSubmitting(true);
-        setTimeout(async () => {
-            const result = await register({
-                fullName: formData.fullName,
-                email: formData.email,
-                phoneNumber: formData.phoneNumber,
-                city: formData.city,
-                password: formData.password,
-                agreeTerms: true,
-                role: 'individual_guide',
-                selectedServices: ['travelGuide'],
-                applicationData: formData
-            });
-            setIsSubmitting(false);
-            if (result.success) {
-                setCurrentStep(5);
-            } else {
-                setErrors({ submit: result.message || 'Registration failed. Please try again.' });
-            }
-        }, 2000);
+        const result = await register({
+            fullName: formData.fullName,
+            email: formData.email,
+            phoneNumber: formData.phoneNumber,
+            city: formData.city,
+            password: formData.password,
+            role: 'individual_guide',
+            pin: formData.pin,
+            listing: { ...formData.listing, languages: formData.languages, years: formData.experienceYears },
+            details: {
+                'CNIC or passport number': formData.cnicNumber,
+                'Business name': formData.businessName,
+                Website: formData.website,
+                Regions: formData.igRegion.join(', '),
+                'Minimum days': formData.igDayRange,
+                'Past places': formData.igPastPlaces,
+                Experience: formData.igExperience,
+                Languages: formData.igLanguages.join(', '),
+                ...formData.socialLinks,
+            },
+            files: { Certificate: formData.igCertificates, 'Group photo': formData.igGroupPhotos },
+        });
+        setIsSubmitting(false);
+        if (result.success) {
+            setCurrentStep(5);
+        } else {
+            setErrors({ submit: result.message });
+        }
     };
 
     return (
@@ -148,7 +154,7 @@ const GuideOnboardingPage = () => {
                             <div key={s.number} className="flex items-center">
                                 <div className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all ${currentStep === s.number ? 'bg-orange-100 text-orange-700 font-bold' : currentStep > s.number ? 'text-emerald-600' : 'text-slate-400'}`}>
                                     <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] ${currentStep === s.number ? 'bg-orange-600 text-white' : currentStep > s.number ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-500'}`}>
-                                        {currentStep > s.number ? '✓' : s.number}
+                                        {currentStep > s.number ? '✓' : STEPS.indexOf(s) + 1}
                                     </div>
                                     <span className="text-xs uppercase tracking-wider">{s.label}</span>
                                 </div>
@@ -164,7 +170,6 @@ const GuideOnboardingPage = () => {
                     <div className="flex-1 p-6 md:p-10 overflow-y-auto">
                         <form onSubmit={e => e.preventDefault()} noValidate>
                             {currentStep === 1 && <Step1Details data={formData} errors={errors} onChange={handleChange} />}
-                            {currentStep === 2 && <Step2EmailVerify data={formData} errors={errors} onChange={handleChange} />}
                             {currentStep === 3 && <Step3Experience data={formData} errors={errors} onChange={handleChange} />}
                             {currentStep === 4 && <Step4SocialLinks data={formData} errors={errors} onChange={handleChange} />}
                             {errors.submit && <p className="mt-6 p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-600">{errors.submit}</p>}

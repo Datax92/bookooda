@@ -171,54 +171,50 @@ const HotelOnboardingPage = () => {
         }
     };
 
-    const handleSubmit = () => {
+    const handleSubmit = async () => {
         setIsSubmitting(true);
-        setTimeout(async () => {
-            const payload = {
-                fullName: formData.fullName,
-                email: formData.email,
-                password: formData.password,
-                role: 'hotel_provider',
-                propertyType: formData.propertyType,
-                propertyName: formData.propertyName,
-                address: formData.address,
-                city: formData.city,
-                country: formData.country,
-                postalCode: formData.postalCode,
-                latitude: formData.pin?.lat,
-                longitude: formData.pin?.lng,
-                bedrooms: formData.bedrooms,
-                maxGuests: formData.maxGuests,
-                bathrooms: formData.bathrooms,
-                amenities: formData.amenities,
-                breakfast: formData.breakfast,
-                parking: formData.parking,
-                languages: formData.languages,
-                smokingAllowed: formData.smokingAllowed,
-                partiesAllowed: formData.partiesAllowed,
-                petsAllowed: formData.petsAllowed,
-                checkIn: { from: formData.checkInFrom, until: formData.checkInUntil },
-                checkOut: { from: formData.checkOutFrom, until: formData.checkOutUntil },
-                images: formData.images,
-                pricePerNight: Number(formData.pricePerNight),
-                discountEnabled: formData.discountEnabled,
-                blockedDates: formData.blockedDates,
-                verifyFullName: formData.verifyFullName,
-                verifyPhone: formData.verifyPhone,
-                documentType: formData.documentType,
-                documentNumber: formData.documentNumber,
-            };
-
-            const result = await register(payload);
-            setIsSubmitting(false);
-
-            if (result.success) {
-                setIsDone(true);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            } else {
-                setErrors({ submit: result.message || 'Registration failed. Please try again.' });
-            }
-        }, 1000);
+        const list = (value) => (Array.isArray(value) ? value.join(', ') : value);
+        const yesNo = (value) => (value ? 'Yes' : 'No');
+        const result = await register({
+            fullName: formData.fullName,
+            email: formData.email,
+            password: formData.password,
+            phoneNumber: formData.verifyPhone,
+            city: formData.city,
+            role: 'hotel_provider',
+            pin: formData.pin,
+            details: {
+                'Property name': formData.propertyName,
+                'Property type': formData.propertyType,
+                'Street address': [formData.aptNumber, formData.address].filter(Boolean).join(', '),
+                'Postal code': formData.postalCode,
+                Country: formData.country,
+                Rooms: formData.bedrooms.map((b) => `${b.name}: ${b.beds} ${b.bedType}`).join('; '),
+                'Most guests': formData.maxGuests,
+                Bathrooms: formData.bathrooms,
+                Amenities: list(formData.amenities),
+                Breakfast: formData.breakfast,
+                Parking: formData.parking,
+                Languages: list(formData.languages),
+                'Smoking allowed': yesNo(formData.smokingAllowed),
+                'Parties allowed': yesNo(formData.partiesAllowed),
+                'Pets allowed': formData.petsAllowed,
+                'Check in': `${formData.checkInFrom} to ${formData.checkInUntil}`,
+                'Check out': `${formData.checkOutFrom} to ${formData.checkOutUntil}`,
+                'Price per night (PKR)': formData.pricePerNight,
+                'Owner name on document': formData.verifyFullName,
+                'Document type': formData.documentType,
+                'Document number': formData.documentNumber,
+            },
+            files: { 'Property photo': formData.images },
+        });
+        setIsSubmitting(false);
+        if (result.success) {
+            setIsDone(true);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+            setErrors({ submit: result.message });
+        }
     };
 
     const renderStep = () => {

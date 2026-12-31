@@ -11,7 +11,7 @@
  */
 import { hasContactDetails } from '../utils/publicAgent';
 
-const BASE_URL = import.meta.env.VITE_REVIEW_SERVICE_URL || 'http://localhost:8006';
+const BASE_URL = '/api';
 
 async function handle(res) {
   if (!res.ok) {

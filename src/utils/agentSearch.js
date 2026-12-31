@@ -46,7 +46,7 @@ export const searchAgents = (agents, { country = '', visa = '', city = '', ratin
     const wishes = {
         city: cityInfo && ((a) => a.city === cityInfo.name),
         rating: minRating > 0 && ((a) => a.rating >= minRating),
-        budget: maxPrice > 0 && ((a) => a.startingPrice <= maxPrice),
+        budget: maxPrice > 0 && ((a) => a.startingPrice > 0 && a.startingPrice <= maxPrice),
     };
     const run = (use) => {
         const tests = [use.country && countryTest(country), use.visa && visaTest].filter(Boolean);
