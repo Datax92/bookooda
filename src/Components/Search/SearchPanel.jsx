@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { FiSearch, FiX, FiChevronDown, FiStar, FiFilter } from 'react-icons/fi';
 import AgentCard from './AgentCard';
+import TripSummary from './TripSummary';
 import { cities, serviceTypes } from './searchData';
 
 const SearchPanel = ({
     agents,
+    trip,
+    onClearTrip,
     searchQuery,
     onSearchChange,
     hoveredAgent,
@@ -147,10 +150,12 @@ const SearchPanel = ({
                 )}
             </div>
 
+            <TripSummary trip={trip} onClear={onClearTrip} />
+
             {/* Results Count */}
             <div className="px-4 py-2.5 border-b border-gray-50 bg-gray-50/50">
                 <p className="text-xs text-gray-500">
-                    <span className="font-bold text-gray-800">{agents.length}</span> agents found
+                    <span className="font-bold text-gray-800">{agents.length}</span> {agents.length === 1 ? 'agent' : 'agents'} found
                     {searchQuery && <span> for "<span className="text-blue-600">{searchQuery}</span>"</span>}
                 </p>
             </div>

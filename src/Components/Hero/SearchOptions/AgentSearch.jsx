@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import SearchInput from '../common/SearchInput';
 import SearchSelect from '../common/SearchSelect';
 import CountrySelect from '../common/CountrySelect';
 import SearchButton from '../common/SearchButton';
 import { MapPin, FileText, CircleDollarSign, Building, Star, Search, Calendar, Users } from 'lucide-react';
+import { searchCities, findCity } from '../../../data/pakistanCities';
 
 const AgentSearch = () => {
+    const navigate = useNavigate();
     const [formData, setFormData] = useState({
         destination: '',
         visaType: '',
@@ -52,7 +55,10 @@ const AgentSearch = () => {
     };
 
     const handleSearch = () => {
-        console.log('Searching agents with:', formData);
+        const { destination, visaType, city, rating, travelDate, travelers } = formData;
+        const wanted = { country: destination, visa: visaType, city, rating: rating === 'any' ? '' : rating, date: travelDate, travelers };
+        const params = new URLSearchParams(Object.entries(wanted).filter(([, value]) => value));
+        navigate(`/search?${params}`);
     };
 
     return (
@@ -98,10 +104,13 @@ const AgentSearch = () => {
                     icon={<CircleDollarSign size={20} />}
                 />
 
-                <SearchInput
+                <CountrySelect
                     label="Preferred City"
                     id="city"
-                    placeholder="e.g., New York"
+                    placeholder="Select or type a city"
+                    search={searchCities}
+                    find={findCity}
+                    noMatch="No city found. Check the spelling."
                     value={formData.city}
                     onChange={handleChange}
                     icon={<Building size={20} />}

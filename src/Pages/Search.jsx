@@ -1,9 +1,11 @@
 import React, { useState, useMemo, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import SearchPanel from '../Components/Search/SearchPanel';
 import MapView from '../Components/Search/MapView';
 import MobileSheet from '../Components/Search/MobileSheet';
 import { publicAgents as allAgents } from '../data/publicAgents';
+import { searchAgents } from '../utils/agentSearch';
 
 import 'leaflet/dist/leaflet.css';
 
@@ -18,9 +20,21 @@ const Search = () => {
         maxPrice: 100000,
     });
 
+    // What the customer chose in "Find Trusted Agents" on the home page
+    const [params, setParams] = useSearchParams();
+    const trip = useMemo(() => {
+        const wanted = Object.fromEntries(['country', 'visa', 'city', 'rating'].map(k => [k, params.get(k) || '']));
+        const result = searchAgents(allAgents, wanted);
+        return result.title ? result : null;
+    }, [params]);
+    const clearTrip = useCallback(() => {
+        setSelectedAgent(null);
+        setParams({});
+    }, [setParams]);
+
     // Filter agents based on search query and filters
     const filteredAgents = useMemo(() => {
-        return allAgents.filter(agent => {
+        return (trip ? trip.agents : allAgents).filter(agent => {
             // Search query
             if (searchQuery) {
                 const query = searchQuery.toLowerCase();
@@ -45,7 +59,7 @@ const Search = () => {
 
             return true;
         });
-    }, [searchQuery, filters]);
+    }, [searchQuery, filters, trip]);
 
     const handleSearchChange = useCallback((value) => {
         setSearchQuery(value);
@@ -94,6 +108,8 @@ const Search = () => {
                             onHoverAgent={handleHoverAgent}
                             onLeaveAgent={handleLeaveAgent}
                             onSelectAgent={handleSelectAgent}
+                            trip={trip}
+                            onClearTrip={clearTrip}
                             filters={filters}
                             onFilterChange={handleFilterChange}
                         />
@@ -103,6 +119,7 @@ const Search = () => {
                     <div className="flex-1 relative">
                         <MapView
                             agents={filteredAgents}
+                            focusAgents={trip?.agents}
                             hoveredAgent={hoveredAgent}
                             selectedAgent={selectedAgent}
                             onHoverAgent={handleHoverAgent}
@@ -121,6 +138,8 @@ const Search = () => {
                     selectedAgent={selectedAgent}
                     onSelectAgent={handleSelectAgent}
                     onClosePopup={handleClosePopup}
+                    trip={trip}
+                    onClearTrip={clearTrip}
                 />
             </div>
         </>

@@ -127,6 +127,11 @@
     .agent-popup-container {
         display: none;
     }
+
+    /* Keep the map credit above the sheet */
+    .search-map .leaflet-bottom {
+        bottom: 45vh;
+    }
 }
 
 /* Custom Marker Reset */

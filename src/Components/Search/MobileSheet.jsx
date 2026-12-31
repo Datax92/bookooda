@@ -1,9 +1,12 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { FiSearch, FiX, FiChevronUp, FiChevronDown, FiMapPin, FiStar, FiCheckCircle } from 'react-icons/fi';
 import BookNow from './BookNow';
+import TripSummary from './TripSummary';
 
 const MobileSheet = ({
     agents,
+    trip,
+    onClearTrip,
     searchQuery,
     onSearchChange,
     selectedAgent,
@@ -83,7 +86,7 @@ const MobileSheet = ({
                 {/* Toggle buttons */}
                 <div className="flex items-center justify-between px-4 pb-2 border-b border-gray-100">
                     <p className="text-xs font-semibold text-gray-500">
-                        {agents.length} agents found
+                        {agents.length} {agents.length === 1 ? 'agent' : 'agents'} found
                     </p>
                     <div className="flex gap-1">
                         <button onClick={() => setSheetState('full')} className="p-1.5 rounded-lg hover:bg-gray-100 cursor-pointer">
@@ -94,6 +97,8 @@ const MobileSheet = ({
                         </button>
                     </div>
                 </div>
+
+                {!selectedAgent && <TripSummary trip={trip} onClear={onClearTrip} />}
 
                 {/* Selected Agent Detail */}
                 {selectedAgent && (
@@ -150,6 +155,7 @@ const MobileSheet = ({
                                         <div className="flex items-center gap-1">
                                             <h4 className="text-sm font-bold text-gray-900 truncate">{agent.name}</h4>
                                             {agent.verified && <FiCheckCircle className="w-3 h-3 text-blue-500 flex-shrink-0" />}
+                                            {agent.sample && <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold flex-shrink-0">Sample</span>}
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <span className="text-xs text-gray-500">{agent.city}</span>

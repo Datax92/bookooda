@@ -73,7 +73,7 @@ const createCircleIcon = (initials, isHovered, isSelected) => {
 };
 
 // Component to fly map to selected agent & enforce bounds
-const MapController = ({ selectedAgent, mapCenter }) => {
+const MapController = ({ selectedAgent, focusAgents, mapCenter }) => {
     const map = useMap();
 
     // Enforce Pakistan bounds
@@ -98,17 +98,26 @@ const MapController = ({ selectedAgent, mapCenter }) => {
         } else {
             // Close all popups when no agent is selected
             map.closePopup();
-            if (mapCenter) {
+            if (focusAgents?.length) {
+                // Show every agent that was found, clear of the header and the mobile sheet
+                const phone = window.innerWidth < 768;
+                map.fitBounds(focusAgents.map(a => [a.coordinates.lat, a.coordinates.lng]), {
+                    maxZoom: 12,
+                    paddingTopLeft: [50, phone ? 120 : 70],
+                    paddingBottomRight: [50, phone ? window.innerHeight * 0.45 + 20 : 40],
+                });
+            } else if (mapCenter) {
                 map.flyTo([mapCenter.lat, mapCenter.lng], defaultZoom, { duration: 1 });
             }
         }
-    }, [selectedAgent, mapCenter, map]);
+    }, [selectedAgent, focusAgents, mapCenter, map]);
 
     return null;
 };
 
 const MapView = ({
     agents,
+    focusAgents,
     hoveredAgent,
     selectedAgent,
     onHoverAgent,
@@ -129,9 +138,8 @@ const MapView = ({
         <MapContainer
             center={[defaultCenter.lat, defaultCenter.lng]}
             zoom={defaultZoom}
-            className="w-full h-full"
+            className="search-map w-full h-full"
             zoomControl={false}
-            attributionControl={false}
             style={{ background: '#f2efe9' }}
             maxBounds={pakistanBounds}
             maxBoundsViscosity={1.0}
@@ -139,11 +147,11 @@ const MapView = ({
             maxZoom={15}
         >
             <TileLayer
-                url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-                attribution='&copy; <a href="https://carto.com/">CARTO</a>'
+                url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             />
 
-            <MapController selectedAgent={selectedAgent} />
+            <MapController selectedAgent={selectedAgent} focusAgents={focusAgents} />
 
             {/* The office is somewhere in this circle; the exact place opens after payment. */}
             {selectedAgent && (

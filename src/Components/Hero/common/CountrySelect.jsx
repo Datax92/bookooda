@@ -4,6 +4,7 @@ import { ChevronDown, Check } from 'lucide-react';
 import { searchCountries, findCountry } from '../../../data/countries';
 
 // Country field: a click opens the full list, typing narrows it down.
+// Pass `search` and `find` to use the same field for another list, such as cities.
 // Calls onChange like an input does, with the country name as the value.
 const CountrySelect = ({
     label,
@@ -12,7 +13,10 @@ const CountrySelect = ({
     onChange,
     placeholder = 'Select or type a country',
     icon,
-    className = ''
+    className = '',
+    search = searchCountries,
+    find = findCountry,
+    noMatch = 'No country found. Check the spelling.'
 }) => {
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState(null); // null = nothing typed since opening
@@ -21,7 +25,7 @@ const CountrySelect = ({
     const fieldRef = useRef(null);
     const listId = `${id}-list`;
 
-    const results = useMemo(() => searchCountries(query), [query]);
+    const results = useMemo(() => search(query), [search, query]);
 
     // Keep the highlighted country in view without scrolling the page.
     useEffect(() => {
@@ -42,7 +46,7 @@ const CountrySelect = ({
     const openList = () => {
         if (open) return;
         setQuery(null);
-        setActive(searchCountries('').findIndex((c) => c.name === value));
+        setActive(search('').findIndex((c) => c.name === value));
         setOpen(true);
         // On phones, lift the field under the header so the list is not
         // hidden below the screen or behind the keyboard.
@@ -73,7 +77,7 @@ const CountrySelect = ({
     // otherwise go back to what was chosen before.
     const handleBlur = () => {
         if (query !== null) {
-            const typed = findCountry(query);
+            const typed = find(query);
             if (typed) setValue(typed.name);
             else if (!query.trim()) setValue('');
         }
@@ -169,7 +173,7 @@ const CountrySelect = ({
                                 })}
                             </ul>
                             {results.length === 0 && (
-                                <p className="px-4 pb-3 text-sm text-gray-500">No country found. Check the spelling.</p>
+                                <p className="px-4 pb-3 text-sm text-gray-500">{noMatch}</p>
                             )}
                         </motion.div>
                     )}

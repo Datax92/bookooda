@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { FiCheckCircle, FiLock, FiMapPin, FiStar } from 'react-icons/fi';
 import { findPublicAgent } from '../data/publicAgents';
@@ -9,7 +9,8 @@ const field = 'w-full mt-1 px-3 py-3 rounded-xl border border-gray-200 bg-white 
 const BookAgent = () => {
     const { agentId } = useParams();
     const agent = findPublicAgent(agentId);
-    const [form, setForm] = useState({ service: agent?.services[0] || '', travellers: 1, date: '' });
+    const [params] = useSearchParams();
+    const [form, setForm] = useState({ service: agent?.services[0] || '', travellers: /^\d+$/.test(params.get('travelers')) ? params.get('travelers') : 1, date: params.get('date') || '' });
     const set = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 
     if (!agent) {
