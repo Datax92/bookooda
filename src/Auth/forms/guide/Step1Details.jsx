@@ -138,7 +138,6 @@ const Step1Details = ({ data, errors, onChange }) => {
                     city={data.city}
                     note={PRIVATE_NOTE}
                     error={errors.pin}
-                    scrollToError={Object.keys(errors).length === 1}
                 />
 
                 <hr className="border-slate-100" />

@@ -5,6 +5,7 @@ import { User, Mail, ShieldCheck, Camera, Globe, CheckCircle2 } from 'lucide-rea
 
 // Sub-components
 import Step1Details from './Step1Details';
+import { GUIDE_FIELDS, missingFields, scrollToFirstError } from '../../../utils/formChecks';
 import { PIN_REQUIRED } from '../../../Components/LocationPicker';
 import Step2EmailVerify from '../customer/Step2EmailVerification';
 import Step3Experience from '../travel/forms/StepIndividualGuide';
@@ -75,33 +76,29 @@ const GuideOnboardingPage = () => {
     };
 
     const validateStep = (step) => {
-        // The pin is always needed, also while the testing bypass below is on
-        if (step === 1 && !formData.pin) {
-            setErrors({ pin: PIN_REQUIRED });
-            return false;
-        }
-
-        // TEMPORARY TESTING BYPASS
-        setErrors({});
-        return true;
-
         const newErrors = {};
         if (step === 1) {
             if (!formData.fullName) newErrors.fullName = 'Full Name is required';
             if (!formData.cnicNumber) newErrors.cnicNumber = 'CNIC is required';
             if (!formData.city) newErrors.city = 'City is required';
             if (!formData.experienceYears) newErrors.experienceYears = 'Experience required';
+            if (!formData.pin) newErrors.pin = PIN_REQUIRED;
             if (!formData.email) newErrors.email = 'Email required';
+            else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) newErrors.email = 'Invalid email format';
             if (!formData.phoneNumber) newErrors.phoneNumber = 'Phone required';
             if (!formData.languages?.length) newErrors.languages = 'Select at least one language';
             if (!formData.password) newErrors.password = 'Password required';
+            else if (!/^(?=.*[A-Z])(?=.*\d).{8,}$/.test(formData.password)) newErrors.password = 'Requires 8+ characters, 1 uppercase, 1 number';
             if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = 'Passwords do not match';
         } else if (step === 2) {
-            if (!formData.verificationCode || formData.verificationCode.length < 4) {
-                newErrors.verificationCode = 'Valid code required';
+            if (!formData.verificationCode || formData.verificationCode.length < 6) {
+                newErrors.verificationCode = 'Enter the 6-digit code';
             }
+        } else if (step === 3) {
+            Object.assign(newErrors, missingFields(formData, GUIDE_FIELDS));
         }
         setErrors(newErrors);
+        if (Object.keys(newErrors).length > 0) scrollToFirstError();
         return Object.keys(newErrors).length === 0;
     };
 
@@ -117,14 +114,13 @@ const GuideOnboardingPage = () => {
 
     const handleSubmit = async () => {
         setIsSubmitting(true);
-        setTimeout(() => {
-            // TEMPORARY TESTING BYPASS
-            const result = register({
-                fullName: formData.fullName || 'Test Guide',
-                email: formData.email || `testguide_${Date.now()}@example.com`,
-                phoneNumber: formData.phoneNumber || '+92 300 1234567',
-                city: formData.city || 'Islamabad',
-                password: formData.password || 'Test@1234',
+        setTimeout(async () => {
+            const result = await register({
+                fullName: formData.fullName,
+                email: formData.email,
+                phoneNumber: formData.phoneNumber,
+                city: formData.city,
+                password: formData.password,
                 agreeTerms: true,
                 role: 'individual_guide',
                 selectedServices: ['travelGuide'],
@@ -133,6 +129,8 @@ const GuideOnboardingPage = () => {
             setIsSubmitting(false);
             if (result.success) {
                 setCurrentStep(5);
+            } else {
+                setErrors({ submit: result.message || 'Registration failed. Please try again.' });
             }
         }, 2000);
     };
@@ -169,6 +167,7 @@ const GuideOnboardingPage = () => {
                             {currentStep === 2 && <Step2EmailVerify data={formData} errors={errors} onChange={handleChange} />}
                             {currentStep === 3 && <Step3Experience data={formData} errors={errors} onChange={handleChange} />}
                             {currentStep === 4 && <Step4SocialLinks data={formData} errors={errors} onChange={handleChange} />}
+                            {errors.submit && <p className="mt-6 p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-600">{errors.submit}</p>}
                         </form>
                         {currentStep === 5 && (
                             <div className="h-full flex flex-col items-center justify-center text-center py-12 animate-fadeIn">

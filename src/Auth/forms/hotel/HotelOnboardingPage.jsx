@@ -6,6 +6,7 @@ import Step1AccountDetails from './Step1AccountDetails';
 import Step2PropertyType from './Step2PropertyType';
 import Step3PropertyName from './Step3PropertyName';
 import Step4Address from './Step4Address';
+import { scrollToFirstError } from '../../../utils/formChecks';
 import { PIN_REQUIRED } from '../../../Components/LocationPicker';
 import Step5PropertyDetails from './Step5PropertyDetails';
 import Step6Amenities from './Step6Amenities';
@@ -93,15 +94,6 @@ const HotelOnboardingPage = () => {
 
     /* ── Per-step validation ── */
     const validateStep = (step) => {
-        // The pin is always needed, also while the testing bypass below is on
-        if (step === 4 && !formData.pin) {
-            setErrors({ pin: PIN_REQUIRED });
-            return false;
-        }
-
-        // TEMPORARY TESTING BYPASS
-        return true;
-
         const newErrors = {};
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -157,6 +149,7 @@ const HotelOnboardingPage = () => {
         }
 
         setErrors(newErrors);
+        if (Object.keys(newErrors).length > 0) scrollToFirstError();
         return Object.keys(newErrors).length === 0;
     };
 
@@ -180,7 +173,7 @@ const HotelOnboardingPage = () => {
 
     const handleSubmit = () => {
         setIsSubmitting(true);
-        setTimeout(() => {
+        setTimeout(async () => {
             const payload = {
                 fullName: formData.fullName,
                 email: formData.email,
@@ -216,7 +209,7 @@ const HotelOnboardingPage = () => {
                 documentNumber: formData.documentNumber,
             };
 
-            const result = register(payload);
+            const result = await register(payload);
             setIsSubmitting(false);
 
             if (result.success) {

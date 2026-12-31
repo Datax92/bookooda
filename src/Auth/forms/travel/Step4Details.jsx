@@ -194,7 +194,6 @@ const Step4Details = ({ data, errors, onChange }) => {
                     city={data.agencyDetails.city}
                     note={PRIVATE_NOTE}
                     error={errors.pin}
-                    scrollToError={Object.keys(errors).length === 1}
                 />
             </div>
         </div>

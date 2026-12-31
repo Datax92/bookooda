@@ -6,6 +6,7 @@ import { FiArrowLeft, FiArrowRight, FiCheck, FiAlertCircle } from 'react-icons/f
 
 // Steps
 import { PIN_REQUIRED } from '../../../Components/LocationPicker';
+import { scrollToFirstError } from '../../../utils/formChecks';
 import Step1Account from './Step1Account';
 import OtpVerification from './OtpVerification';
 
@@ -46,16 +47,6 @@ const CarRentalOnboardingPage = () => {
     };
 
     const validateStep = (step) => {
-        // The pin is always needed, also while the testing bypass below is on
-        if (step === 1 && !formData.account.pin) {
-            setErrors({ pin: PIN_REQUIRED });
-            return false;
-        }
-
-        // TEMPORARY TESTING BYPASS
-        setErrors({});
-        return true;
-
         const newErrors = {};
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -65,6 +56,8 @@ const CarRentalOnboardingPage = () => {
             if (!a.email)                     newErrors.email           = 'Email is required';
             else if (!emailRegex.test(a.email)) newErrors.email         = 'Invalid email format';
             if (!a.phone?.trim())             newErrors.phone           = 'Phone number is required';
+            if (!a.city)                      newErrors.city            = 'City is required';
+            if (!a.pin)                       newErrors.pin             = PIN_REQUIRED;
             if (!a.password)                  newErrors.password        = 'Password is required';
             else if (a.password.length < 8)   newErrors.password        = 'At least 8 characters';
             if (!a.confirmPassword)           newErrors.confirmPassword = 'Please confirm your password';
@@ -72,6 +65,7 @@ const CarRentalOnboardingPage = () => {
         }
 
         setErrors(newErrors);
+        if (Object.keys(newErrors).length > 0) scrollToFirstError();
         return Object.keys(newErrors).length === 0;
     };
 
@@ -90,20 +84,19 @@ const CarRentalOnboardingPage = () => {
     // OTP verification transitions to dashboard registration
     const handleOtpVerify = () => {
         setIsSubmitting(true);
-        setTimeout(() => {
+        setTimeout(async () => {
             try {
-                // TEMPORARY TESTING BYPASS
                 const payload = {
-                    fullName:    formData.account.name || 'Test Car Rental Owner',
-                    email:       formData.account.email || `testcarrental_${Date.now()}@example.com`,
-                    phoneNumber: formData.account.phone || '+92 300 1234567',
-                    city:        formData.account.city || 'Islamabad',
+                    fullName:    formData.account.name,
+                    email:       formData.account.email,
+                    phoneNumber: formData.account.phone,
+                    city:        formData.account.city,
                     latitude:    formData.account.pin?.lat,
                     longitude:   formData.account.pin?.lng,
-                    password:    formData.account.password || 'Test@1234',
+                    password:    formData.account.password,
                     role:        'car_rental',
                 };
-                const result = register(payload);
+                const result = await register(payload);
                 if (!result.success) {
                     setErrors({ submit: result.message || 'Registration failed.' });
                     setIsSubmitting(false);
@@ -218,7 +211,6 @@ const CarRentalOnboardingPage = () => {
                     )}
 
                     {/* Step content */}
-                    {/* TEMPORARY TESTING BYPASS */}
                     <div className="w-full">
                         {renderStep()}
                     </div>

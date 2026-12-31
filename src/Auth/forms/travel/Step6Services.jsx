@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Briefcase, FileText, Mail, Map, Check, ChevronDown, ChevronUp, Lock, Loader2, Landmark, Route, Users } from 'lucide-react';
 import { agentApi } from '../../../api/agentApi';
+import { GUIDE_FIELDS, missingFields, scrollToFirstError } from '../../../utils/formChecks';
 import StepVisaProcess   from './forms/StepVisaProcess';
 import StepVisaFiling    from './forms/StepVisaFiling';
 import StepRequestLetter from './forms/StepRequestLetter';
@@ -22,7 +23,7 @@ const SERVICES = [
         badge: 'bg-blue-600',
         labelColor: 'text-blue-700',
         component: StepVisaProcess,
-        validate: (data) => true,
+        required: ['vpCountries', 'vpProcessingTime', 'vpDescription', 'vpCertificates'],
         dataKeys: ['vpCountries', 'vpProcessingTime', 'vpDescription', 'vpCertificates']
     },
     {
@@ -36,7 +37,7 @@ const SERVICES = [
         badge: 'bg-violet-600',
         labelColor: 'text-violet-700',
         component: StepVisaFiling,
-        validate: (data) => true,
+        required: ['vfCountries', 'vfSpecificServices', 'vfPrepTime', 'vfMethod'],
         dataKeys: ['vfCountries', 'vfSpecificServices', 'vfMethod', 'vfPrepTime']
     },
     {
@@ -50,7 +51,7 @@ const SERVICES = [
         badge: 'bg-indigo-600',
         labelColor: 'text-indigo-700',
         component: StepRequestLetter,
-        validate: (data) => true,
+        required: ['rlTypes', 'rlLanguages', 'rlTurnaround'],
         dataKeys: ['rlTypes', 'rlLanguages', 'rlTurnaround']
     },
     {
@@ -64,7 +65,7 @@ const SERVICES = [
         badge: 'bg-orange-500',
         labelColor: 'text-orange-900',
         component: Step6TravelGuide,
-        validate: (data) => true,
+        required: ['tgRegion', 'tgLanguages', 'tgGroups', 'tgVehicle'],
         dataKeys: ['tgRegion', 'tgLanguages', 'tgVehicle', 'tgGroups']
     },
     {
@@ -78,7 +79,7 @@ const SERVICES = [
         badge: 'bg-rose-500',
         labelColor: 'text-rose-900',
         component: StepIndividualGuide,
-        validate: (data) => true,
+        required: GUIDE_FIELDS,
         dataKeys: ['igRegion', 'igDayRange', 'igPastPlaces', 'igExperience', 'igLanguages', 'igCertificates', 'igGroupPhotos']
     },
     {
@@ -92,7 +93,7 @@ const SERVICES = [
         badge: 'bg-emerald-500',
         labelColor: 'text-emerald-900',
         component: StepUmrah,
-        validate: (data) => true,
+        required: ['umrahLicenseNumber', 'umrahExperience', 'umrahLicense'],
         dataKeys: ['umrahLicenseNumber', 'umrahExperience', 'umrahLicense', 'umrahCertificates']
     },
     {
@@ -106,7 +107,7 @@ const SERVICES = [
         badge: 'bg-amber-500',
         labelColor: 'text-amber-900',
         component: StepGroupTours,
-        validate: (data) => true,
+        required: ['gtDestinations', 'gtSpecialty', 'gtGroupSize', 'gtGuide', 'gtLicense'],
         dataKeys: ['gtDestinations', 'gtSpecialty', 'gtGroupSize', 'gtGuide', 'gtLicense', 'gtPortfolio']
     }
 ];
@@ -118,6 +119,7 @@ const Step6Services = ({ data, errors, onChange }) => {
 
     const [submittingId, setSubmittingId] = useState(null);
     const [expandedId, setExpandedId] = useState(null);
+    const [checkedId, setCheckedId] = useState(null); // service whose empty fields are marked
 
     // Filter only those that are selected
     const activeConfigs = SERVICES.filter(s => selectedServices.includes(s.id));
@@ -151,23 +153,16 @@ const Step6Services = ({ data, errors, onChange }) => {
     };
 
     const handleVerify = async (svc) => {
-        // TEMPORARY TESTING BYPASS
+        if (Object.keys(missingFields(data, svc.required)).length > 0) {
+            setCheckedId(svc.id);
+            scrollToFirstError();
+            return;
+        }
+
         setSubmittingId(svc.id);
 
         try {
-            // Filter the relevant data keys for this specific service
-            const relevantData = {};
-            svc.dataKeys.forEach(k => {
-                relevantData[k] = data[k] || (
-                    k.includes('Countries') ? ['United Arab Emirates'] :
-                    k.includes('Time') ? '3-5 Days' :
-                    k.includes('Fee') || k.includes('Rate') || k.includes('Price') ? 5000 :
-                    k.includes('Services') || k.includes('Region') || k.includes('Languages') || k.includes('Groups') ? ['General'] :
-                    k.includes('Certificates') || k.includes('Photos') || k.includes('Docs') || k.includes('License') ? 'mock_document.pdf' :
-                    'Test Detail'
-                );
-            });
-
+            const relevantData = Object.fromEntries(svc.dataKeys.map(k => [k, data[k]]));
             const response = await agentApi.submitService(svc.id, relevantData);
 
             if (response.success) {
@@ -197,6 +192,8 @@ const Step6Services = ({ data, errors, onChange }) => {
                     Select the services your agency offers. Each service requires a quick one-time verification to ensure quality standards on Bookooda.
                 </p>
             </div>
+
+            {errors.services && <p className="mb-4 text-sm font-medium text-red-600">{errors.services}</p>}
 
             {/* Service Grid/List */}
             <div className="space-y-4">
@@ -282,7 +279,7 @@ const Step6Services = ({ data, errors, onChange }) => {
                                         </div>
                                     ) : (
                                         <div className="bg-slate-50/50 rounded-2xl p-6 border border-slate-100">
-                                            <FormComponent data={data} errors={errors} onChange={onChange} />
+                                            <FormComponent data={data} errors={checkedId === id ? missingFields(data, svc.required) : {}} onChange={onChange} />
 
                                             <div className="mt-8 pt-6 border-t border-slate-200">
                                                 <button

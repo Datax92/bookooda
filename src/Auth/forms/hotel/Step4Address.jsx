@@ -91,7 +91,6 @@ const Step4Address = ({ data, errors, onChange }) => {
                     city={data.city}
                     note="Guests use this to find your property."
                     error={errors.pin}
-                    scrollToError={Object.keys(errors).length === 1}
                 />
             </div>
         </div>

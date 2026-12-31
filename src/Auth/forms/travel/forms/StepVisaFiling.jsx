@@ -136,6 +136,7 @@ const StepVisaFiling = ({ data, errors, onChange }) => {
                             );
                         })}
                     </div>
+                    {errors.vfSpecificServices && <p className="mt-2 text-xs text-red-500 font-bold px-1">Please select at least one service.</p>}
                 </div>
 
                 <hr className="border-slate-100" />

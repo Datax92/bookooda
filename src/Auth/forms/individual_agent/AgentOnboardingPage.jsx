@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import { agentApi } from '../../../api/agentApi';
 import Footer from '../../../Components/Footer';
+import { scrollToFirstError } from '../../../utils/formChecks';
 import LocationPicker, { PIN_REQUIRED, PRIVATE_NOTE } from '../../../Components/LocationPicker';
 import { User, Mail, Phone, MapPin, Lock, ShieldCheck, ArrowRight, Eye, EyeOff, RefreshCw } from 'lucide-react';
 
@@ -112,6 +113,7 @@ const AgentOnboardingPage = () => {
         if (formData.password !== formData.confirmPassword) errs.confirmPassword = 'Passwords do not match';
 
         setErrors(errs);
+        if (Object.keys(errs).length > 0) scrollToFirstError();
         return Object.keys(errs).length === 0;
     };
 
@@ -368,7 +370,6 @@ const AgentOnboardingPage = () => {
                                         city={formData.city}
                                         note={PRIVATE_NOTE}
                                         error={errors.pin}
-                                        scrollToError={Object.keys(errors).length === 1}
                                     />
                                 </div>
 

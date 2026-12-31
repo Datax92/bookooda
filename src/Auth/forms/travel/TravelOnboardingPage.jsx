@@ -7,6 +7,7 @@ import { PIN_REQUIRED } from '../../../Components/LocationPicker';
 // Steps
 import Step1AccountDetails from './Step1AccountDetails';
 import Step4Details from './Step4Details';
+import { scrollToFirstError } from '../../../utils/formChecks';
 import Step6Services from './Step6Services';
 import Step5Documents from './Step5Documents';
 import StepSocialLinks from './StepSocialLinks';
@@ -131,16 +132,6 @@ const TravelOnboardingPage = () => {
     };
 
     const validateStep = (step) => {
-        // The pin is always needed, also while the testing bypass below is on
-        if (step === 2 && !formData.pin) {
-            setErrors({ pin: PIN_REQUIRED });
-            return false;
-        }
-
-        // TEMPORARY TESTING BYPASS
-        setErrors({});
-        return true;
-
         const newErrors = {};
         let isValid = true;
 
@@ -159,6 +150,7 @@ const TravelOnboardingPage = () => {
             if (!formData.agencyDetails.city) newErrors.agencyDetails = { ...newErrors.agencyDetails, city: 'Required' };
             if (!formData.agencyDetails.country) newErrors.agencyDetails = { ...newErrors.agencyDetails, country: 'Required' };
             if (!formData.agencyDetails.address) newErrors.agencyDetails = { ...newErrors.agencyDetails, address: 'Required' };
+            if (!formData.pin) newErrors.pin = PIN_REQUIRED;
         } else if (step === 3) { // Services
             if (formData.services.length === 0) {
                 newErrors.services = 'Select at least one service';
@@ -174,9 +166,10 @@ const TravelOnboardingPage = () => {
             if (!formData.documents.ownerId) newErrors.documents = { ...newErrors.documents, ownerId: 'Required' };
         }
 
+        setErrors(newErrors);
         if (Object.keys(newErrors).length > 0) {
             isValid = false;
-            setErrors(newErrors);
+            scrollToFirstError();
         }
         return isValid;
     };
@@ -200,31 +193,30 @@ const TravelOnboardingPage = () => {
     const handleSubmit = async () => {
         setIsSubmitting(true);
         try {
-            // TEMPORARY TESTING BYPASS
             const finalAgencyDetails = {
-                agencyName: formData.agencyDetails?.agencyName || 'Test Travel Agency',
-                registrationNumber: formData.agencyDetails?.registrationNumber || 'REG-123456',
-                ntnNumber: formData.agencyDetails?.ntnNumber || 'NTN-789012',
-                address: formData.agencyDetails?.address || 'Building 45B, Islamabad',
-                city: formData.agencyDetails?.city || 'Islamabad',
-                country: formData.agencyDetails?.country || 'Pakistan',
-                phone: formData.agencyDetails?.phone || '+92 300 1234567',
-                website: formData.agencyDetails?.website || 'www.testagency.com',
+                agencyName: formData.agencyDetails?.agencyName,
+                registrationNumber: formData.agencyDetails?.registrationNumber,
+                ntnNumber: formData.agencyDetails?.ntnNumber,
+                address: formData.agencyDetails?.address,
+                city: formData.agencyDetails?.city,
+                country: formData.agencyDetails?.country,
+                phone: formData.agencyDetails?.phone,
+                website: formData.agencyDetails?.website,
                 latitude: formData.pin?.lat,
                 longitude: formData.pin?.lng
             };
             const finalDocuments = {
-                registrationCertificate: formData.documents?.registrationCertificate || 'registration_certificate.pdf',
-                ntnCertificate: formData.documents?.ntnCertificate || 'ntn_certificate.pdf',
-                ownerId: formData.documents?.ownerId || 'owner_cnic.jpg'
+                registrationCertificate: formData.documents?.registrationCertificate,
+                ntnCertificate: formData.documents?.ntnCertificate,
+                ownerId: formData.documents?.ownerId
             };
-            const finalServices = formData.services?.length ? formData.services : ['visa_process', 'travel_guide'];
+            const finalServices = formData.services;
 
             const payload = {
                 account: {
-                    name: formData.fullName || 'Test Operator',
-                    email: formData.email || `testagency_${Date.now()}@example.com`,
-                    password: formData.password || 'Test@1234'
+                    name: formData.fullName,
+                    email: formData.email,
+                    password: formData.password
                 },
                 operatorType: formData.operatorType,
                 agencyDetails: finalAgencyDetails,
@@ -233,20 +225,18 @@ const TravelOnboardingPage = () => {
                 socialLinks: formData.socialLinks
             };
             
-            console.log("Submitting travel provider data", payload);
-
             // Send data to AuthContext
             const authPayload = {
-                fullName: formData.fullName || 'Test Operator',
-                email: formData.email || `testagency_${Date.now()}@example.com`,
-                password: formData.password || 'Test@1234',
+                fullName: formData.fullName,
+                email: formData.email,
+                password: formData.password,
                 role: 'travel_tours',
                 phoneNumber: finalAgencyDetails.phone,
                 city: finalAgencyDetails.city,
                 applicationData: payload
             };
 
-            const result = register(authPayload);
+            const result = await register(authPayload);
 
             if (result.success) {
                 setCurrentStep(6);

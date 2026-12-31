@@ -42,16 +42,11 @@ const Mover = ({ target, cityName, hasPin }) => {
 // Registration field: the business marks its place on the map.
 // `value` is { lat, lng } or null. The real place is private: only the server may keep it,
 // and customers get the shifted point described in utils/publicAgent.js.
-const LocationPicker = ({ value, onChange, city = '', label = 'Your place on the map', note, error, scrollToError = false }) => {
+const LocationPicker = ({ value, onChange, city = '', label = 'Your place on the map', note, error }) => {
     const [target, setTarget] = useState(null);
     const [message, setMessage] = useState('');
-    const box = useRef(null);
     const cityInfo = findCity(city);
     const cityName = cityInfo?.name;
-
-    useEffect(() => {
-        if (error && scrollToError) box.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, [error, scrollToError]);
 
     const place = (pin) => {
         setMessage('');
@@ -76,7 +71,7 @@ const LocationPicker = ({ value, onChange, city = '', label = 'Your place on the
     const start = value ? { ...value, zoom: 15 } : cityInfo ? { lat: cityInfo.lat, lng: cityInfo.lng, zoom: 12 } : { ...PAKISTAN, zoom: 5 };
 
     return (
-        <div ref={box} className="w-full text-left">
+        <div className="w-full text-left">
             <div className="flex flex-wrap items-end justify-between gap-2 mb-2">
                 <p className="text-sm font-medium text-gray-700">{label} <span className="text-red-500">*</span></p>
                 <button type="button" onClick={locate} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-blue-200 text-blue-700 text-xs font-semibold cursor-pointer">

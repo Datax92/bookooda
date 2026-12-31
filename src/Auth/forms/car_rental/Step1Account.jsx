@@ -190,6 +190,7 @@ const Step1Account = ({ data, errors, onChange }) => {
                     find={findCity}
                     noMatch="No city found. Check the spelling."
                 />
+                {errors.city && <p className="-mt-3 text-xs font-semibold text-red-500">{errors.city}</p>}
                 <LocationPicker
                     label="Your car office on the map"
                     value={acc.pin}
@@ -197,7 +198,6 @@ const Step1Account = ({ data, errors, onChange }) => {
                     city={acc.city}
                     note={PRIVATE_NOTE}
                     error={errors.pin}
-                    scrollToError={Object.keys(errors).length === 1}
                 />
 
                 <SectionDivider label="Set Password" />
